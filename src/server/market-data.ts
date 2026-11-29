@@ -1,6 +1,6 @@
 import {
   BENCHMARKS,
-  isUSBenchmark,
+  isBenchmark,
   type DailyBar,
   type Instrument,
   type Market,
@@ -13,16 +13,13 @@ import {
   marketDate,
   validateBars,
 } from "../lib/market-signals";
-import { SourceError, reportSourceFailure, isTransientSourceFailure } from "./source-errors";
+import { SourceError, isTransientSourceFailure } from "./source-errors";
 
 import { readMarketSnapshot, SnapshotMissing } from "./market-snapshot-store";
 import { dailySnapshotCurrent } from '../lib/daily-freshness';
 
 type JsonObject = Record<string, any>;
 export type FetchJson = (url: URL) => Promise<JsonObject>;
-const memoryCache = new Map<string, { until: number; value: unknown }>();
-const failures = new Map<string,{until:number;error:unknown}>();
-const pending = new Map<string, Promise<unknown>>();
 const NUMBER = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value);
 
@@ -64,35 +61,7 @@ export async function fetchJson(url: URL): Promise<JsonObject> {
   return payload as JsonObject;
 }
 
-async function cached<T>(
-  key: string,
-  ttl: number,
-  load: () => Promise<T>,
-): Promise<T> {
-  const found = memoryCache.get(key);
-  if (found && found.until > Date.now()) return found.value as T;
-  if (pending.has(key)) return pending.get(key) as Promise<T>;
-  const failure=failures.get(key);if(failure&&failure.until>Date.now())throw failure.error;
-  if(pending.size>=8)throw new Error("Search request budget reached");
-  const task = load()
-    .then((value) => {
-      // Bound memory even when many different search queries hit a warm worker.
-      if (memoryCache.size >= 150)
-        memoryCache.delete(memoryCache.keys().next().value!);
-      memoryCache.set(key, { value, until: Date.now() + ttl });
-      return value;
-    })
-    .catch(error=>{if(failures.size>=150)failures.delete(failures.keys().next().value!);failures.set(key,{until:Date.now()+60_000,error});throw error;})
-    .finally(() => pending.delete(key));
-  pending.set(key, task);
-  return task;
-}
-
-export function validSymbol(market: Market, symbol: string): boolean {
-  return market === "CN"
-    ? /^\d{6}\.(SS|SZ)$/.test(symbol)
-    : isUSBenchmark(symbol) || /^[A-Z][A-Z0-9.-]{0,14}$/.test(symbol);
-}
+export const validSymbol = isBenchmark;
 
 function cleanName(value: unknown): string | null {
   return typeof value === "string" &&
@@ -103,85 +72,13 @@ function cleanName(value: unknown): string | null {
     : null;
 }
 
-/** Symbol/exchange identity is taken from source records, never generated names. */
-export function parseSearch(payload: JsonObject): Instrument[] {
-  const rows = payload.QuotationCodeTable?.Data;
-  if (!Array.isArray(rows) || rows.length>100) throw new Error("Invalid search response");
-  const instruments = new Map<string, Instrument>();
-  for (const row of rows) {
-    const name = cleanName(row.Name),
-      code = row.Code;
-    if (!name || typeof code !== "string") continue;
-    let market: Market, symbol: string;
-    if (
-      row.Classify === "AStock" &&
-      /^\d{6}$/.test(code) &&
-      ["0", "1"].includes(String(row.MktNum))
-    ) {
-      market = "CN";
-      symbol = `${code}.${String(row.MktNum) === "1" ? "SS" : "SZ"}`;
-    } else if (
-      row.Classify === "UsStock" &&
-      ["105", "106", "107"].includes(String(row.MktNum)) &&
-      /^[A-Z][A-Z0-9.-]{0,14}$/.test(code)
-    ) {
-      market = "US";
-      symbol = code.replaceAll(".", "-");
-    } else continue;
-    instruments.set(`${market}:${symbol}`, {
-      market,
-      symbol,
-      code,
-      name,
-      kind: "stock",
-    });
-  }
-  return [...instruments.values()].slice(0, 10);
-}
-
-export async function searchInstruments(
-  query: string,
-  read: FetchJson = fetchJson,
-  db?: D1Database,
-): Promise<Instrument[]> {
-  const text = query.trim();
-  if (!text || text.length > 60 || /[\u0000-\u001f]/.test(text)) return [];
-  const symbol=text.toUpperCase();
-  const keys=/^\d{6}$/.test(symbol)?[`CN/${symbol}.SS`,`CN/${symbol}.SZ`]
-    :/^\d{6}\.(SS|SZ)$/.test(symbol)?[`CN/${symbol}`]
-    :validSymbol('US',symbol)?[`US/${symbol===BENCHMARKS.US.code?BENCHMARKS.US.symbol:symbol==='SPX'?'^GSPC':symbol}`]:[];
-  if(db&&keys.length){
-    const result=await db.prepare(`SELECT key, CASE WHEN length(CAST(json_extract(payload, '$.view.instrument') AS BLOB))<=1024 THEN json_extract(payload, '$.view.instrument') END AS instrument FROM market_snapshot WHERE key IN (${keys.map(()=>'?').join(',')}) LIMIT 2`).bind(...keys).all<{key:string;instrument:string}>();
-    if(!result.success)throw Error('Prepared instrument lookup failed');
-    const local=result.results.map(row=>{
-      if(!keys.includes(row.key)||typeof row.instrument!=='string'||row.instrument.length>1024)throw Error('Invalid prepared instrument');
-      const item=JSON.parse(row.instrument);
-      if(!['CN','US'].includes(item.market)||!validSymbol(item.market,item.symbol)||`${item.market}/${item.symbol}`!==row.key||!cleanName(item.name)||!cleanName(item.code)||!['index','stock'].includes(item.kind))throw Error('Invalid prepared instrument');
-      return {market:item.market,symbol:item.symbol,code:item.code,name:item.name,kind:item.kind,prepared:true} as Instrument;
-    });
-    if(local.length)return local;
-  }
-  const load = async () => {
-    const url = new URL("https://searchapi.eastmoney.com/api/suggest/get");
-    url.search = new URLSearchParams({
-      input: text,
-      type: "14",
-      count: "15",
-    }).toString();
-    try { return parseSearch(await read(url)); }
-    catch (error) { reportSourceFailure("search", url.hostname, error); throw error; }
-  };
-  return read === fetchJson
-    ? cached(`search:${text.toLowerCase()}`, 300_000, load)
-    : load();
-}
-
 export function parseTencent(
   payload: JsonObject,
   symbol: string,
   now = Date.now(),
   compact = false,
 ): MarketSnapshot {
+  if (!validSymbol('CN', symbol)) throw Error('Unsupported benchmark');
   if (!validSymbol("CN", symbol)) throw new Error("Invalid CN symbol");
   const key = `${symbol.endsWith(".SS") ? "sh" : "sz"}${symbol.slice(0, 6)}`;
   const record = payload.data?.[key];
@@ -223,18 +120,8 @@ export function parseTencent(
   }).format(new Date(now));
   const trading =
     last.date === marketDate(now, "CN") && time >= "09:30" && time < "15:00";
-  const instrument =
-    symbol === BENCHMARKS.CN.symbol
-      ? BENCHMARKS.CN
-      : {
-          symbol,
-          code: symbol.slice(0, 6),
-          name: cleanName(quote[1])!,
-          market: "CN" as const,
-          kind: "stock" as const,
-        };
   return makeSnapshot(
-    instrument,
+    BENCHMARKS.CN,
     bars,
     trading,
     "CNY",
@@ -250,6 +137,7 @@ export function parseYahoo(
   now = Date.now(),
   compact = false,
 ): MarketSnapshot {
+  if (!validSymbol('US', symbol)) throw Error('Unsupported benchmark');
   const record = payload.chart?.result?.[0];
   const meta = record?.meta;
   if (
@@ -303,7 +191,7 @@ export function parseYahoo(
           symbol,
           code: symbol,
           name,
-          kind: isUSBenchmark(symbol) ? "index" as const : "stock" as const,
+          kind: "index" as const,
         };
   return makeSnapshot(
     instrument,
@@ -358,4 +246,3 @@ export async function loadHealth(origin:string,db?:D1Database){
     const markets=Object.fromEntries((["CN","US"] as Market[]).map(m=>{const row=r.results.find(r=>r.key===`${m}/${BENCHMARKS[m].symbol}`),age=row?Math.max(0,Date.now()-Date.parse(row.fetchedAt)):Infinity;return [m,row?{available:true,asOf:row.asOf,freshness:{state:dailySnapshotCurrent(m,row.asOf,row.fetchedAt,row.session,Date.now())?'fresh':'stale',storedAt:row.fetchedAt,ageSeconds:Math.floor(age/1000),freshTtlSeconds:300,maxAgeSeconds:604800,via:'database'}}:empty[m]];}));return {status:Object.values(markets).every((s:any)=>s.available&&s.freshness.state==='fresh')?'ok':'degraded',markets};
   }catch{return {status:'degraded',markets:empty};}
 }
-export async function markPrepared(instruments:Instrument[],db?:D1Database):Promise<Instrument[]>{if(!db||!instruments.length||instruments.every(i=>i.prepared===true))return instruments;try{const keys=instruments.map(i=>`${i.market}/${i.symbol}`),r=await db.prepare(`SELECT key FROM market_snapshot WHERE key IN (${keys.map(()=>'?').join(',')})`).bind(...keys).all<{key:string}>();if(!r.success)return instruments;const ready=new Set(r.results.map(r=>r.key));return instruments.map(i=>({...i,prepared:ready.has(`${i.market}/${i.symbol}`)}));}catch{return instruments;}}

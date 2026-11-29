@@ -15,14 +15,13 @@ test('session pointer and keyboard mapping share chart geometry; price and retur
  let root;
  try{
   const Trend=(await vite.ssrLoadModule('/src/components/MarketTrend.tsx')).default;
-  const snapshot={instrument:{market:'US',kind:'stock',name:'Apple',code:'AAPL'},currency:'USD',days:[],history:{'2026-10-23':{price:9.01,change:-.01},'2026-10-26':{price:100.10,change:101.12},'2026-10-28':{price:99.99,change:0}}};
+  const snapshot={instrument:{market:'US',kind:'index',name:'纳斯达克综合指数',code:'IXIC'},currency:'USD',days:[],history:{'2026-10-23':{price:9.01,change:-.01},'2026-10-26':{price:100.10,change:101.12},'2026-10-28':{price:99.99,change:0}}};
   let hoveredDate=null,selectedDate='2026-10-23';
-  const render=()=>root.render(React.createElement(Trend,{snapshot,benchmark:null,bounds:{start:'2026-10-23',end:'2026-10-28'},windowEnd:'2026-10-28',selectedDate,hoveredDate,range:6,visible:{mood:true,index:true},dateSelected:true,onHoverDate:date=>{hoveredDate=date;render();},onSelectDate:date=>{selectedDate=date;render();},canSelectDate:()=>true,readoutTarget:document.querySelector('#readout')}));
+  const render=()=>root.render(React.createElement(Trend,{snapshot,benchmark:snapshot,bounds:{start:'2026-10-23',end:'2026-10-28'},windowEnd:'2026-10-28',selectedDate,hoveredDate,range:6,visible:{mood:true,index:true},dateSelected:true,onHoverDate:date=>{hoveredDate=date;render();},onSelectDate:date=>{selectedDate=date;render();},canSelectDate:()=>true,readoutTarget:document.querySelector('#readout')}));
   root=createRoot(document.querySelector('#root'));await act(async()=>render());
   const slider=()=>document.querySelector('.chart-hit-area'),key=async key=>act(async()=>slider().dispatchEvent(new window.KeyboardEvent('keydown',{key,bubbles:true})));
   const slots=()=>[...document.querySelector('.readout-price-group').children].map(el=>el.className);
-  assert.ok(document.querySelector('.readout-price').classList.contains('readout-stock'));
-  const initialSlots=slots();assert.deepEqual(initialSlots,['readout-price-number','readout-unit','readout-change']);assert.equal(document.querySelector('.readout-unit').textContent,' USD');
+  const initialSlots=slots();assert.deepEqual(initialSlots,['readout-price-number','readout-change']);
   await key('ArrowRight');assert.equal(hoveredDate,'2026-10-26');assert.equal(slider().getAttribute('aria-valuenow'),'1');
   assert.equal(document.querySelector('.readout-change').textContent,' (+101.12%)');assert.deepEqual(slots(),initialSlots);
   await key('ArrowRight');assert.equal(hoveredDate,'2026-10-27');assert.equal(document.querySelector('.readout-price-number').textContent,'—');assert.deepEqual(slots(),initialSlots);assert.equal(document.querySelector('.readout-change').textContent,'\u00a0');

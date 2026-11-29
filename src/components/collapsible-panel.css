@@ -26,9 +26,6 @@
 #main-content .calendar-row{display:block;grid-template-columns:minmax(0,1fr)}
 #main-content .market-signals>.panel-heading{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0}
 #main-content .market-signals>.panel-heading h2{grid-column:1;grid-row:1}
-#main-content .stock-signals>.panel-heading{grid-template-columns:minmax(0,1fr);row-gap:5px}
-#main-content .stock-signals .trend-heading-readout{grid-column:1;grid-row:2;justify-self:center}
-#main-content .stock-technical-panel .technical-signals{max-width:680px;margin:0 auto}
 #main-content .foldable-panel{scroll-margin-top:100px}
 @media(max-width:760px){
  #main-content .market-signals>.panel-heading{grid-template-columns:minmax(0,1fr);row-gap:5px}

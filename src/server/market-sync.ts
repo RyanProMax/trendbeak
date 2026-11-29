@@ -1,3 +1,4 @@
+import {isBenchmark} from '../market-types';
 import {assertPublishableOverview} from './china-overview';
 // Controlled jobs only. Never imported by an HTTP reader.
 import type { Market, MarketSnapshot, DailyBar, TechnicalValues } from "../market-types";
@@ -17,6 +18,7 @@ export class RebuildRequired extends Error {
 }
 const pricesSame = (a: DailyBar, b: DailyBar) => ['open', 'high', 'low', 'close'].every(k => a[k as 'close'] === b[k as 'close']);
 export function syncURL(market: Market, symbol: string, mode: 'init' | 'sync' | 'rebuild', lastDate?: string, now = Date.now()): URL {
+    if (!isBenchmark(market, symbol)) throw Error('Unsupported benchmark');
     const days = lastDate ? Math.floor((Date.parse(marketDate(now, market)) - Date.parse(lastDate)) / 86400000) : 0;
     if (mode === 'sync' && (!lastDate || days > 28 || days < 0))
         throw new RebuildRequired('Snapshot is outside the bounded delta window; run an explicit rebuild');
@@ -37,6 +39,7 @@ export function materialize(quote: MarketSnapshot, state: HistoryState): MarketS
 }
 export function prepareMarketState(quote: MarketSnapshot, mode: 'init' | 'sync' | 'rebuild', previous?: MarketState, now = Date.now(), corporateAction = false) {
     const { market, symbol } = quote.instrument;
+    if (!isBenchmark(market, symbol)) throw Error('Unsupported benchmark');
     const expectedSource = market === 'CN' ? `https://gu.qq.com/${symbol.endsWith('.SS') ? 'sh' : 'sz'}${symbol.slice(0, 6)}` : `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/history/`;
     if (quote.source?.url !== expectedSource)
         throw Error('Quote publisher/channel does not match instrument');

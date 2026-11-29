@@ -69,7 +69,7 @@ const quarterlySnapshotPath=['valuation','US','XLK'].join('/');
 const variants=[];
 for(const market of ['CN','US']){
  for(const kind of ['core','overview'])variants.push([{id:`${market}-${kind}`},JSON.parse(success({id:`${market}-${kind}`}).stdout)]);
- variants.push([{id:`${market}-core`},{market,date:'2026-11-06',source:market==='CN'?'baifenwei':'cnn_whit3rabbit',dryRun:false,sentimentChanges:1,dbWrites:2,upstreamCalls:2,instruments:(market==='CN'?['CN/000300.SS']:['US/^IXIC','US/^GSPC','US/NVDA']).map(key=>({key,computedRows:1,snapshotChanged:true}))}]);
+ variants.push([{id:`${market}-core`},{market,date:'2026-11-06',source:market==='CN'?'baifenwei':'cnn_whit3rabbit',dryRun:false,sentimentChanges:1,dbWrites:2,upstreamCalls:2,instruments:(market==='CN'?['CN/000300.SS']:['US/^IXIC','US/^GSPC']).map(key=>({key,computedRows:1,snapshotChanged:true}))}]);
  variants.push([{id:`${market}-overview`},{market,completedSession:'2026-11-06',dryRun:false,manualInitialization:false,sourceCalls:1,sourceBytes:10,computedRows:1,dbWrites:2,changedKeys:['overview/'+market],responseBytes:100,sourceDate:'2026-11-06',valuationRows:market==='CN'?12:0,...(market==='CN'?{sourceDates:{indices:'2026-11-06',activity:'2026-11-06',valuations:cnValuations}}:{})}]);
 }
 variants.push([{id:'US-quarterly'},{checkedAt:at,candidates:0,sourceCalls:1,sourceBytes:100,publication:{writes:0,skipped:'no_new_audited_quarter',sourceCalls:0}}]);

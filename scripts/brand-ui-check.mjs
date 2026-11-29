@@ -23,7 +23,7 @@ try {
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
       const checks = await page.evaluate(() => {
         const width = document.documentElement.clientWidth;
-        const elements = [...document.querySelectorAll('main>.foldable-panel,.market-card,.overview-detail,.radar-explanation,.valuation-panel,.stock-technical-panel,.six-factor-trigger')];
+        const elements = [...document.querySelectorAll('main>.foldable-panel,.market-card,.overview-detail,.radar-explanation,.valuation-panel,.six-factor-trigger')];
         const violations = elements.filter(el => el.checkVisibility() && !el.closest('[inert]')).flatMap(el => {
           const r = el.getBoundingClientRect();
           const clipped = el.scrollWidth > el.clientWidth + 1 || (el.matches('.overview-detail,.radar-explanation') && el.scrollHeight > el.clientHeight + 1);
@@ -64,20 +64,9 @@ try {
         await page.keyboard.press('Escape');
       }
     }
-    const search = page.getByRole('combobox', { name: '搜索股票' });
-    await search.fill('NVDA');
-    await page.getByRole('option').filter({ hasText: 'NVDA' }).click();
-    await page.locator('.stock-technical-panel').waitFor();
-    await capture('NVDA');
-    for (const id of ['rsi', 'ema', 'volatility', 'activity']) {
-      await page.locator(`.radar-axis[data-radar-axis="${id}"]`).click();
-      await page.locator('.radar-explanation').waitFor();
-      await capture('NVDA-' + id);
-      await page.keyboard.press('Escape');
-    }
     assert.deepEqual(errors, []);
     await context.close();
-    console.log(`${width}px ${scheme}: both markets and stock, all 16 expanded signals passed`);
+    console.log(`${width}px ${scheme}: both markets checked`);
   }
   await writeFile(out + '/brand-ui-results.json', JSON.stringify(results, null, 2));
 } finally { await browser.close(); }

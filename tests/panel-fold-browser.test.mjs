@@ -11,7 +11,7 @@ test('folds reverse smoothly, preserve chart width and focus, and reserve root s
   ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}
   : process.platform==='darwin'?{headless: true}:{});
  try {
-  for (const width of [1440,390]) for (const query of ['?market=CN','?market=US','?market=US&symbol=NVDA']) {
+  for (const width of [1440,390]) for (const query of ['?market=CN','?market=US']) {
    const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'no-preference'});
    await page.goto(new URL(query,base).href,{waitUntil:'networkidle'});
    await page.locator('main[data-range-ready=true]').waitFor();

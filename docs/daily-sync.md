@@ -2,7 +2,7 @@
 
 ## 实现与启用状态
 
-当前默认标的为 CN/000300.SS、US/^IXIC；日常计划同时保留 US/^GSPC（旧页面兼容）和 US/NVDA。发布纳指默认值前必须显式初始化 US/^IXIC；普通日常任务不会代为回填。`npm run daily:sync -- --market CN|US --remote [--dry-run]` 只更新已有行情和按来源隔离的恐贪，不初始化未知标的。随后 `node scripts/overview-job.mjs --market CN|US --remote` 更新已上线的 CN 辅助因子、12 项指数 PB/PS 或 US CNN 分项；CN RSI 随行情增量生成。估值使用易方达现有检查点，不依赖 Mac OpenD。
+当前默认标的为 CN/000300.SS、US/^IXIC；日常计划同时保留 US/^GSPC。发布纳指默认值前必须显式初始化 US/^IXIC；普通日常任务不会代为回填。`npm run daily:sync -- --market CN|US --remote [--dry-run]` 只更新已有行情和按来源隔离的恐贪，不初始化未知标的。随后 `node scripts/overview-job.mjs --market CN|US --remote` 更新已上线的 CN 辅助因子、12 项指数 PB/PS 或 US CNN 分项；CN RSI 随行情增量生成。估值使用易方达现有检查点，不依赖 Mac OpenD。
 
 工作流 `.github/workflows/daily-sync.yml` 已发布并于 2026 年 11 月 5 日启用。此前最近五次定时运行均因没有启用变量而跳过；仓库也未配置执行凭据。本次经用户明确批准，创建了仅限 trendbeak 账户 D1 Write 的专用 Token，并加密保存为 Actions Secret `CLOUDFLARE_API_TOKEN`；配置账户变量与 `DAILY_SYNC_ENABLED=true`。没有升级 Cloudflare 套餐，也没有复制本机交互式登录令牌。令牌仅用于现有数据库同步。
 
@@ -48,6 +48,6 @@ Cache API不是全球共享内存，可能被驱逐；同一实例已有singlefl
 
 本机Node的CPU不能代替真实Worker日志。已通过本地完整回归、读取预算，以及生产域名1440/390/320px完整页面、慢加载与全部指标展开检查。早期手工任务因旧门限在盘前跳过，不能视为实际补更成功；11月6日03:35自然 US 任务已新增/修订情绪两行并更新两个快照。手工 CN/US 辅助模块幂等运行与下一次自然新日增量必须分开记录。没有增加付费服务。
 
-2026 年 11 月 5 日已通过现有本机授权登录执行一次显式补更：沪深300、标普500、NVDA行情到当日（美股盘中）；百分位情绪到当日，CNN社区存档到11月4日。该次手工补更与后续启用日程分别记录，不能混称为自然定时运行。
+2026 年 11 月 5 日已通过现有本机授权登录执行一次显式补更：沪深300、标普500行情到当日（美股盘中）；百分位情绪到当日，CNN社区存档到11月4日。该次手工补更与后续启用日程分别记录，不能混称为自然定时运行。
 
 GitHub 首次手工验证：[CN 42062927365](https://github.com/RyanProMax/trendbeak/actions/runs/42062927365)、[US 42062939255](https://github.com/RyanProMax/trendbeak/actions/runs/42062939255)。

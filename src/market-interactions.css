@@ -91,6 +91,6 @@
 }
 
 @media(max-width:760px){
- #main-content[data-market="CN"] .market-signals:not(.stock-signals) .trend-heading-readout { justify-self:start; }
- #main-content[data-market="CN"] .market-signals:not(.stock-signals) .chart-readout { align-items:flex-start; }
+ #main-content[data-market="CN"] .market-signals .trend-heading-readout { justify-self:start; }
+ #main-content[data-market="CN"] .market-signals .chart-readout { align-items:flex-start; }
 }

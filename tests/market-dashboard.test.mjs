@@ -67,19 +67,6 @@ before(async () => {
         },
       });
     }
-    if (url.hostname === "searchapi.eastmoney.com")
-      return Response.json({
-        QuotationCodeTable: {
-          Data: [
-            {
-              Code: "NVDA",
-              Name: "英伟达",
-              Classify: "UsStock",
-              MktNum: "105",
-            },
-          ],
-        },
-      });
     throw new Error(`Unexpected origin: ${url.hostname}`);
   };
   vite = await createServer({
@@ -129,31 +116,25 @@ test("dashboard SSR renders the selected market shell and keeps both market read
     /示例数据|日报|周报|\d{4}-\d{2}-\d{2}|API Skill|contractVersion/,
   );
 });
-test("market and search routes reject unbounded or hostile input", async () => {
-  assert.equal((await request("/api/markets")).status,410);
-  const response = await request("/api/markets/CN");
-  assert.equal(response.status, 200);
-  const quote=(await response.json()).data;assert.equal(quote.days.length,365);assert.equal(quote.bars,undefined);assert.ok(Object.keys(quote.history).length<=366);
-  const search = await request("/api/search?q=NVDA");
-  assert.equal(search.status, 200);
-  assert.equal((await search.json()).data[0].symbol, "NVDA");
-  assert.equal((await request("/api/search?q=" + "a".repeat(61))).status, 400);
-  assert.equal((await request("/api/search?q=%00")).status, 400);
-  assert.equal((await request("/api/markets/ZZ")).status, 400);
-  assert.equal(
-    (await request("/api/markets/US?symbol=https://evil.test")).status,
-    400,
-  );
-  assert.equal((await request("/api/markets/CN?symbol=NVDA")).status, 400);
-});
-test("failed individual quotes return no fabricated price and do not poison the other market", async () => {
-  const response = await request("/api/markets/US?symbol=NVDA");
-  assert.equal(response.status, 404);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), { error: "该股票的历史数据尚未收录", code:"snapshot_missing", retryable: false });
-  assert.equal((await request("/api/markets/CN")).status, 200);
-  assert.equal((await request("/api/markets/US")).status,200);
-  assert.equal((await request("/api/health")).status, 200);
+test('only market indexes are read; removed stock endpoints never read D1 or upstream', async () => {
+  assert.equal((await request('/api/markets')).status,410);
+  const before=fixture.stats.reads,upstream=seen.length;
+  for(const path of ['/api/search','/api/search?q=NVDA','/api/markets/US?symbol=NVDA','/api/markets/CN?symbol=600519.SS','/stocks/NVDA']) {
+    assert.equal((await request(path)).status,404);
+  }
+  assert.equal(fixture.stats.reads,before);
+  assert.equal(seen.length,upstream);
+  assert.equal((await request('/api/markets/ZZ')).status,400);
+  for(const market of ['CN','US']){
+    const response=await request('/api/markets/'+market);
+    assert.equal(response.status,200);
+    const {data}=await response.json();
+    assert.equal(data.instrument.kind,'index');
+    assert.equal(data.days.length,365);
+    assert.equal(data.bars,undefined);
+    assert.ok(Object.keys(data.history).length<=366);
+  }
+  assert.equal((await request('/api/health')).status,200);
 });
 test("removed product routes have no readers, writers or redirects", async () => {
   for (const path of ["/weekly", "/weekly/", "/api/reports", "/api/reports/2026-10-28", "/api/weekly/2026-10-25"]) {

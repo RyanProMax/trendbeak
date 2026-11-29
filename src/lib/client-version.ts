@@ -1,3 +1,2 @@
-// Both existing and current pages receive the same materialized snapshot contract.
-export const DATA_VERSION = "market-overview-v46";
+export const DATA_VERSION = "market-overview-v47";
 export function fetchQuote(url:string,init:RequestInit={}) {return fetch(url+(url.includes('?')?'&':'?')+'view=sentiment-v1',init);}

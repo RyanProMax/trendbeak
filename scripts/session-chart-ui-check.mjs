@@ -7,7 +7,7 @@ const out=process.env.SIGNAL_ARTIFACT_DIR??'artifacts/session-chart-qa';
 await mkdir(out,{recursive:true});
 const dates=['2026-09-14','2026-09-15','2026-09-16','2026-09-17','2026-09-18'];
 const fixtures={};
-for(const market of ['CN','US','US-NVDA']){
+for(const market of ['CN','US']){
  const body=JSON.parse(await readFile(`artifacts/qa/${market}.json`,'utf8')),snapshot=body.data;
  // Browser-only width/missing-value cases. Never send these observations to a writer.
  dates.forEach((date,i)=>{
@@ -30,8 +30,8 @@ try{
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:scheme,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/api/markets/*',route=>{
-   const url=new URL(route.request().url()),symbol=url.searchParams.get('symbol');
-   return route.fulfill({json:fixtures[symbol==='NVDA'?'US-NVDA':url.pathname.endsWith('/US')?'US':'CN']});
+   const url=new URL(route.request().url());
+   return route.fulfill({json:fixtures[url.pathname.endsWith('/US')?'US':'CN']});
   });
   await page.goto(base,{waitUntil:'networkidle'});
   await page.locator('rect[data-date="2026-11-03"]').waitFor();
@@ -128,12 +128,8 @@ try{
   await start.focus();await start.press('ArrowRight');
   const next=await page.locator('.trend-range-control').evaluate(e=>({start:e.dataset.start,end:e.dataset.end,count:+e.dataset.dayCount}));
   assert.equal(Date.parse(next.start)-Date.parse(old.start),86400000);assert.equal(next.end,old.end);assert.equal(next.count,old.count-1);
-  const search=page.getByRole('combobox',{name:'搜索股票'});await search.fill('NVDA');await page.getByRole('option').filter({hasText:'NVDA'}).click();
-  await page.locator('.stock-signals').waitFor();await range();await select('2026-07-02');const stockBefore=await boxes();
-  assert.equal(await page.locator('.readout-unit').textContent(),' USD');await select('2026-11-03');compare(stockBefore,await boxes());
-  await layout('NVDA variable prices');const stockSpacing=await checkGaps('NVDA real quote');await page.screenshot({path:`${out}/${width}-${scheme}-NVDA.png`,fullPage:true});
-  const stockWidths=await scrubWidths('NVDA');assert.deepEqual(errors,[]);
-  results.push({scheme,width,calendarMapping:true,pointerMapping:true,naturalRange:true,fixedOuterGroups:true,compactInnerText:true,cnGapBlank:true,noOverflow:true,cnSpacing,usSpacing,stockSpacing,cnWidths,usWidths,stockWidths,errors});
+  assert.deepEqual(errors,[]);
+  results.push({scheme,width,calendarMapping:true,pointerMapping:true,naturalRange:true,fixedOuterGroups:true,compactInnerText:true,cnGapBlank:true,noOverflow:true,cnSpacing,usSpacing,cnWidths,usWidths,errors});
   console.log(JSON.stringify({scheme,width,passed:true}));await context.close();
  }
  await writeFile(`${out}/results.json`,JSON.stringify(results,null,2));

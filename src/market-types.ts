@@ -7,8 +7,7 @@ export interface Instrument {
   code: string;
   name: string;
   market: Market;
-  kind: "index" | "stock";
-  prepared?: boolean;
+  kind: "index";
 }
 
 export interface DailyBar {
@@ -137,6 +136,9 @@ export const BENCHMARKS: Record<Market, Instrument> = {
   },
 };
 
-/** Keep explicitly requested legacy S&P snapshots readable. */
+/** Supported US benchmark indexes. */
 export const US_BENCHMARK_SYMBOLS = ["^IXIC", "^GSPC"] as const;
 export function isUSBenchmark(symbol: string): boolean { return US_BENCHMARK_SYMBOLS.some(value => value === symbol); }
+export function isBenchmark(market: Market, symbol: string): boolean {
+  return market === 'CN' ? symbol === BENCHMARKS.CN.symbol : market === 'US' && isUSBenchmark(symbol);
+}

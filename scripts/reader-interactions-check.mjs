@@ -9,10 +9,8 @@ try{for(const width of[1440,1024,390,320]){
  await selectRange(page,365);
  assert.doesNotMatch(await page.locator('body').innerText(),/暂未更新|无观测|当日读数暂缺|同期报道补录/);
  assert.equal(await page.locator('.chart-readout-source,.snapshot-stale').count(),0);
- assert.equal(await page.locator('.search-field').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await page.getByRole('combobox').evaluate(e=>getComputedStyle(e).cursor),'text');
  assert.equal(await page.locator('.chart-hit-area').first().evaluate(e=>getComputedStyle(e).cursor),'pointer');
- assert.equal(await page.locator('.radar-axis').first().evaluate(e=>getComputedStyle(e).cursor),'pointer');
  assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).caretColor),'rgba(0, 0, 0, 0)');
  for(const market of['CN','US']){
    const grid=page.locator(`[data-calendar-market=${market}] .calendar-grid-shell`);

@@ -35,7 +35,7 @@ export const snapshotKey = (market: Market, symbol: string) => `v${SNAPSHOT_SCHE
 export function validCompactSnapshot(v:any,market:Market,symbol:string,now:number):v is MarketSnapshot {
   if(v?.usOverview&&(market!=='US'||!isUSBenchmark(symbol)||!validUSOverview(v.usOverview,marketDate(now,market))))return false;
   if(v?.chinaOverview&&(market!=='CN'||symbol!=='000300.SS'||!validChinaOverview(v.chinaOverview,marketDate(now,market))))return false;
-  if(!v || v.instrument?.market!==market || v.instrument?.symbol!==symbol || !text(v.instrument.name) || !text(v.instrument.code) || !["stock","index"].includes(v.instrument.kind) || !timestamp(v.fetchedAt) || Date.parse(v.fetchedAt)>now || !isDate(v.asOf) || v.asOf>marketDate(now,market) || !["closed","trading"].includes(v.session) || !source(v.source) || !text(v.currency) || !nullable(v.change) || !Array.isArray(v.bars) || !v.bars.length || v.bars.length>640 || !Array.isArray(v.days) || v.days.length || !Array.isArray(v.signals) || v.signals.length || !v.history || Object.keys(v.history).length)return false;
+  if(!v || v.instrument?.market!==market || v.instrument?.symbol!==symbol || !text(v.instrument.name) || !text(v.instrument.code) || v.instrument.kind!=="index" || !timestamp(v.fetchedAt) || Date.parse(v.fetchedAt)>now || !isDate(v.asOf) || v.asOf>marketDate(now,market) || !["closed","trading"].includes(v.session) || !source(v.source) || !text(v.currency) || !nullable(v.change) || !Array.isArray(v.bars) || !v.bars.length || v.bars.length>640 || !Array.isArray(v.days) || v.days.length || !Array.isArray(v.signals) || v.signals.length || !v.history || Object.keys(v.history).length)return false;
   if(v.sentiment){const today=marketDate(now,market),sentiment=v.sentiment,points=sentiment.observations,reports=sentiment.reportedObservations??[];
     const validPoints=(points:any,reported=false)=>Array.isArray(points)&&points.length<=372&&points.every((p:any,i:number)=>isDate(p?.date)&&p.date<=today&&(!i||points[i-1].date<p.date)&&finite(p.value)&&p.value>=0&&p.value<=100&&nullable(p.previous)&&(!reported||source(p.source)));
     if(!source(sentiment.source)||!text(sentiment.description)||!validPoints(points)||!validPoints(reports,true))return false;
@@ -51,7 +51,7 @@ export function validSnapshot(v: any, market: Market, symbol: string, now: numbe
   const today = marketDate(now, market);
   if(v?.usOverview&&(market!=='US'||!isUSBenchmark(symbol)||!validUSOverview(v.usOverview,marketDate(now,market))))return false;
   if(v?.chinaOverview&&(market!=='CN'||v.instrument?.symbol!=='000300.SS'||!validChinaOverview(v.chinaOverview,today)))return false;
-  if (!v || v.instrument?.market !== market || v.instrument?.symbol !== symbol || !text(v.instrument.name) || !text(v.instrument.code) || !["stock", "index"].includes(v.instrument.kind) ||
+  if (!v || v.instrument?.market !== market || v.instrument?.symbol !== symbol || !text(v.instrument.name) || !text(v.instrument.code) || v.instrument.kind !== "index" ||
       !isDate(v.asOf) || v.asOf > today || !timestamp(v.fetchedAt) || Date.parse(v.fetchedAt) > now ||
       !["trading", "closed"].includes(v.session) || !finite(v.price) || v.price <= 0 || !nullable(v.change) || !text(v.currency) || !source(v.source) ||
       !Array.isArray(v.days) || v.days.length !== 365 || !Array.isArray(v.signals) || v.signals.length < 4 || v.signals.length > 5 || !v.history || typeof v.history !== "object") return false;

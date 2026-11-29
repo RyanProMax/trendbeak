@@ -8,7 +8,7 @@ test('Nasdaq is the default, legacy S&P remains explicit, and a controlled initi
  try{
   const {BENCHMARKS}=await vite.ssrLoadModule('/src/market-types.ts'),{validSymbol}=await vite.ssrLoadModule('/src/server/market-data.ts'),{attachHTTP}=await vite.ssrLoadModule('/src/server/market-http.ts'),{usReadings}=await vite.ssrLoadModule('/src/lib/us-overview.ts');
   assert.equal(BENCHMARKS.US.symbol,'^IXIC');assert.equal(BENCHMARKS.US.kind,'index');
-  for(const s of['^IXIC','^GSPC','NVDA'])assert.equal(validSymbol('US',s),true);assert.equal(validSymbol('US','^UNKNOWN'),false);
+  for(const s of['^IXIC','^GSPC'])assert.equal(validSymbol('US',s),true);assert.equal(validSymbol('US','^UNKNOWN'),false);
   const old=f.sqlite.prepare("SELECT payload FROM market_snapshot WHERE key='US/^GSPC'").get().payload;
   const row=f.sqlite.prepare("SELECT * FROM market_snapshot WHERE key='US/^IXIC'").get(),payload=JSON.parse(row.payload);
   f.sqlite.prepare('INSERT INTO market_snapshot VALUES(?,?,?)').run('overview/US',JSON.stringify({source:'cnn_whit3rabbit',calculation:{history:{'2026-10-29':[[20,1,2,.5,20,1],[30,40,50,60,70,80],252],'2026-11-02':[[90,1,2,.5,20,1],[30,40,50,60,70,80],252]}}}),row.updated_at);

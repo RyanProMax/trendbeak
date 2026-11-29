@@ -7,7 +7,7 @@
 - `GET /` 返回约 5 KB、有固定加载尺寸的轻壳：零 D1、零行情上游、零历史计算、零图表渲染。
 - `GET /api/markets/:market?symbol=...` 用主键读取 `payload.http.body` 中已生成的完整展示响应：最近 365 日日历、最多 366 个逐日技术读数、有明确来源的情绪及当前元数据。HTTP 不读情绪表，不解析、逐行验证或序列化完整响应；只追加小型新鲜度。预热日线和递推状态不进入 Worker/浏览器，双方都不重新计算技术指标。
 - 已存在的完整 V1 展示格式继续可用，不要求版本请求头，不需要强刷或 Service Worker 迁移。`If-None-Match` 未变化返回空体 304；ETag 使用行情快照实际提交时间；情绪修订通过独立准备命令更新该响应和提交时间，读取不会使它变成新观测。
-- 未初始化标的返回 404 / `snapshot_missing`，不回源、不回填、不显示假价格。搜索仍返回最多十个真实名称/代码，并以主键查询标记是否已收录；页面显示“历史待收录”，选择失败保留原大盘。必须由操作命令初始化新标的；本次已在既有生产库准备沪深 300、标普 500、NVDA。任意新股票不是即时自动回填。
+- 未初始化指数返回 404；不回源、不回填、不显示假价格。
 - `GET /api/markets` 返回 410 和按市场入口，零数据工作。已核对此前实际 4c00c98 客户端不调用此批量接口。
 - `GET /api/sentiment/:market` 从唯一的 `sentiment_daily` 五字段表读必要范围。默认 365、最多 366 自然日；更早历史显式分段读取。逐行返回来源，CNN 社区存档和同期报道不拼成一条曲线。
 - `GET /api/health` 只投影两个默认行情的日期、取回时间和开闭市采样状态。健康检查与行情响应按同一日线完整性规则判断，实际采集年龄照实保留，不为了变健康而更新数据。五分钟仅为缓存/刷新周期，不是日线过期标准。
@@ -27,7 +27,7 @@
 
 没有行情审计、批次、版本、队列、来源字典或无用预留字段。行情原发布者/渠道保留在 `view.source`，本站技术计算使用明确 `technicalSource=trendbeak_technical_v1`，不会冒充 CNN 或百分位情绪算法。情绪原始历史仍只保存在 `sentiment_daily`；HTTP 响应中只物化当前实际展示窗口的来源观测。
 
-生产已完成真实三行初始化：CN 640 根（2024-03-11 起）、US/NVDA 各 501 根（2024-10-31 起），均截止 2026-10-30；含预生成响应和实际指标字段的 payload 为 CN 1,076,368、US 997,945、NVDA 1,006,567 字节，合计3,080,880字节，每行限制1.8 MB。展示视图 CN 242、US 251 个交易日，实际 API 含情绪约 196–216 KB/标的。只占既有 D1 存储/读写额度；没有新增付费资源或凭证，也未声称账户一定有剩余免费额度。表内 JSON 上限 1.8 MB，低于 D1 单行/值 2 MB 限制；使用参数绑定，避免大 SQL 字面量超过 100 KB。[D1 限制](https://developers.cloudflare.com/d1/platform/limits/)
+生产已有沪深 300、纳斯达克综合指数和标普 500 的快照。
 
 初始化最多 640 根，更新后检查点最多 800 根。保留有限的原起点，防止每日丢弃前缀后重置递归指标。达到 800 必须显式受控重建，不能在用户请求或普通同步中自动截断/重建。表并非永久逐时行情档案，不采集分钟线。
 
@@ -39,10 +39,10 @@
 npm run market:schema
 npm run market:init -- --market CN --symbol 000300.SS --file /private/reviewed/cn-normalized.json
 npm run market:init -- --market US --symbol '^IXIC' --file /private/reviewed/us-normalized.json
-npm run market:init -- --market US --symbol NVDA --file /private/reviewed/nvda-normalized.json
+npm run market:init -- --market US --symbol '^IXIC' --file /private/reviewed/nasdaq-normalized.json
 npm run market:sync -- --market CN --symbol 000300.SS --dry-run
 npm run market:sync -- --market US --symbol '^IXIC'
-npm run market:sync -- --market US --symbol NVDA
+npm run market:sync -- --market US --symbol '^IXIC'
 ```
 
 `--file` 可为已验证紧凑行情（含真实 `fetchedAt`），或原始源响应；原始文件必须附实际抓取时间 `--fetched-at <ISO-timestamp>`，不能以重放时间伪装刚抓取。无文件时独立命令只抓一次指定源，不重试、不切主机绕限流。输入文件最多 2 MB，源 HTTP 最多 512 KB、超时 8 秒。重复 `init` 先查主键，已存在直接退出：0 上游、0 计算、0 写入，连输入文件也不打开。`--dry-run` 输出窗口、请求/读写/计算行数但不写库。
@@ -56,7 +56,7 @@ npm run market:sync -- --market US --symbol NVDA
 - 小窗口不能发现窗口外历史修订，也不能仅凭两个锚点证明所有旧数据未复权。明确复权/较早修订/长缺口时，单独审阅并运行下方受控重建；可低频安排人工检查，但没有自动任务或隐藏全量兜底。US 沿用 Yahoo `quote.close`，不混入 `adjclose`。
 
 ```sh
-npm run market:rebuild -- --market US --symbol NVDA --dry-run
+npm run market:rebuild -- --market US --symbol '^IXIC' --dry-run
 # 审阅后，同一显式操作去掉 --dry-run；失败保留旧快照
 ```
 
@@ -78,7 +78,6 @@ npm run market:rebuild -- --market US --symbol NVDA --dry-run
 
 本地最终读路径：SSR 1.02 ms/5,184 字节/0 DB；CN、US 冷应用缓存读 2.69、2.02 ms/约188 KB/各1次 DB；独立 US 冷实例 2.67 ms/1 DB；热 304 0.17 ms/0 字节/0 DB；到期 CN 3.35 ms/1 DB。数字为 Node CPU，宿主 Web API 已初始化，不代表 Cloudflare 冷启动预算。所有行情读取路径上游/写入/指标计算均为零。
 
-`npm run test:visual` 覆盖 1440/390/320、触摸、完整页面和全部展开信号；`scripts/snapshot-search-check.mjs` 验证已收录 NVDA、未收录股票、保留大盘和返回大盘。`scripts/client-upgrade-check.mjs` 使用精确 4c00c98 旧 JS、旧 SW、实际旧 HTML，对新本地 API 验证已有页面直接继续工作，分别覆盖 SW 控制和 SW 禁用，不依赖刷新或自动导航。
 
 生产曾在 2026-11-01 08:12:02 UTC 捕获首页 503、`outcome=exceededCpu`、`cpuTime=10ms`；不能推断套餐或内存限制。用户随后已授权迁移、预览验收和通过后的生产发布；不能用本地测试代替生产恢复证据。发布后仍须核对真实部署 SHA、绑定、两个域名和冷/热日志；没有执行旧版本回滚。
 
@@ -86,7 +85,6 @@ npm run market:rebuild -- --market US --symbol NVDA --dry-run
 
 ## Worker CPU 验证
 
-首次生产绑定预览测得首页 39 ms、CN/US/NVDA 首次读 30/31/19 ms，因此未直接发布。最终路径把空壳移到构建阶段、共享显示格式器改为按需初始化、保留 D1 预生成响应字节，并使用固定路由数的 LinearRouter。读接口仅需沪市/纽约日界，按当前规则常量时间换算；2007 年前保留 IANA 转换。日期测试对照 IANA 覆盖历史、闰日、午夜和夏令时；当前纽约规则依据 [NIST](https://www.nist.gov/pml/time-and-frequency-division/popular-links/daylight-saving-time-dst)，法规变化时须更新实现和测试。
 
 最终 a84a7f6 代码的两个实际预览采集到24次固定低负载验证请求：f02dd38e 的11次为0–9 ms；06bd3783 的13次为0–6 ms。后者日志包含该部署首次观察的过期 ETag 美股数据请求6 ms（Worker wall35 ms）、另一市场匹配 ETag 的304请求1 ms（wall19 ms）。均 `outcome=ok`，无异常/资源超限。前一个预览最早两次请求日志未采集，不用于首次请求结论。Cloudflare 未提供强制新隔离实例的控制，因此这些是首次观察与热请求证据，不能宣称所有隔离实例冷启动、跨地区或生产请求都必然低于10 ms。
 
@@ -98,12 +96,11 @@ npm run market:rebuild -- --market US --symbol NVDA --dry-run
 npm run market:prepare -- --market CN
 npm run market:prepare -- --market US
 # 单标的与只读审阅
-npm run market:prepare -- --market US --symbol NVDA --dry-run
+npm run market:prepare -- --market US --symbol '^IXIC' --dry-run
 ```
 
 准备命令最多处理一个市场32个明确已存在标的，超过则要求显式指定。重复且内容未变不写入。行情 init/sync/rebuild 会先组好响应再一次 CAS 替换；情绪 seed/sync 成功后刷新该市场的响应，失败会明确报告“情绪已导入，响应准备失败”，可独立重跑 prepare，读路径不代劳。刷新保留价格取回时间、计算检查点和所有来源，不触发上游或技术指标计算。远端仍需显式 `--remote` 与现有账户ID。
 
-视觉中未准备的茅台交互使用已核验股票身份的受控搜索输入；NVDA使用实际搜索与已准备行情，分别验证第三方搜索可用性与本地状态交互，避免外部搜索超时阻断所有布局检查。
 
 单值条件请求改为一次带 CASE 短路的按键 SQL：先比较 `updated_at`，匹配时不执行任何正文 JSON 提取；不匹配时同一次读取返回正文。测试覆写 SQLite `json_extract` 为抛错函数，证明 304 分支调用次数为零。当前只有少量明确路由，使用 Hono LinearRouter，避免首次请求构造通用正则路由匹配器；匹配循环数量由固定路由表限定。
 

@@ -47,8 +47,8 @@ export function chartSegments(days: CalendarDay[], observations: ChartPoint[]): 
 export function trendSeries(snapshot: MarketSnapshot, benchmark: MarketSnapshot | null, end: string, range: number) {
   const start = shiftDate(end, 1 - range);
   const days = calendarForRange(snapshot, end, range).filter((day) => day.date >= start);
-  const priceSnapshot = snapshot.instrument.kind === "stock" ? snapshot : benchmark;
-  const mood = (snapshot.instrument.kind === "stock" ? [] : snapshot.sentiment?.observations ?? []).filter((point) => point.date >= start && point.date <= end).sort((a, b) => a.date.localeCompare(b.date));
+  const priceSnapshot = benchmark;
+  const mood = (snapshot.sentiment?.observations ?? []).filter((point) => point.date >= start && point.date <= end).sort((a, b) => a.date.localeCompare(b.date));
   const prices = Object.entries(priceSnapshot?.history ?? {}).filter(([date]) => date >= start && date <= end).sort(([a], [b]) => a.localeCompare(b)).map(([date, row]) => ({ date, value: row.price }));
   const sessions = new Set(days.filter(day => day.status !== "closed").map(day => day.date));
   const sessionMood = mood.filter(point => sessions.has(point.date));
@@ -61,8 +61,8 @@ export function trendSeries(snapshot: MarketSnapshot, benchmark: MarketSnapshot 
 
 /** Exact-date observations only: never substitute a neighbouring session. */
 export function trendReading(snapshot: MarketSnapshot, benchmark: MarketSnapshot | null, date: string) {
-  const priceSnapshot = snapshot.instrument.kind === "stock" ? snapshot : benchmark;
-  const sentiment = snapshot.instrument.kind === "stock" ? undefined : snapshot.sentiment;
+  const priceSnapshot = benchmark;
+  const sentiment = snapshot.sentiment;
   const observation = sentiment?.observations.find(point => point.date === date);
   const reported = !observation ? sentiment?.reportedObservations?.find(point => point.date === date) : undefined;
   return {

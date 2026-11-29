@@ -19,7 +19,7 @@ function TrendScene({ snapshot, benchmark, bounds, end, range, left, right, top,
   const geometry = useMemo(() => {
     const values = full.prices.map((point) => point.value);
     const low = values.length ? Math.min(...values) : 0, high = values.length ? Math.max(...values) : 100;
-    const padding = Math.max((high - low) * .18, high * .003, snapshot.instrument.kind === "stock" ? .01 : 1), baseMin = Math.max(0, low - padding), baseMax = high + padding;
+    const padding = Math.max((high - low) * .18, high * .003, 1), baseMin = Math.max(0, low - padding), baseMax = high + padding;
     const x = (date: string) => left + axis.fraction(date) * (right - left);
     const yPrice = (value: number) => bottom - (value - baseMin) / (baseMax - baseMin) * (bottom - top);
     const yMood = (value: number) => bottom - value / 100 * (bottom - top);
@@ -27,7 +27,7 @@ function TrendScene({ snapshot, benchmark, bounds, end, range, left, right, top,
       prices: full.priceSegments.filter((segment) => segment.length > 1).map((segment) => chartPath(segment, x, yPrice)),
       moods: full.moodSegments.filter((segment) => segment.length > 1).map((segment) => chartPath(segment, x, yMood)),
     };
-  }, [full, axis, left, right, top, bottom, snapshot.instrument.kind]);
+  }, [full, axis, left, right, top, bottom]);
   const scaleX = Math.max(1, axis.last) / Math.max(1, windowAxis.last);
   const firstIndex = windowAxis.dates.length ? axis.index(windowAxis.dates[0]) : 0;
   const translateX = left * (1 - scaleX) - firstIndex / Math.max(1, windowAxis.last) * (right - left);
@@ -46,7 +46,7 @@ function TrendScene({ snapshot, benchmark, bounds, end, range, left, right, top,
     </defs>
     <g className="trend-series" clipPath={`url(#${id}-plot)`}>
       {visible.index && windowAxis.dates.length > 0 && <g className="trend-view index-view" style={{ transform: `matrix(${scaleX}, 0, 0, ${scaleY}, ${translateX}, ${translateY})` }}>
-        {geometry.prices.map((path, i) => <path key={i} className="index-line" d={path} data-series={snapshot.instrument.kind === "stock" ? "stock" : "index"} vectorEffect="non-scaling-stroke" />)}
+        {geometry.prices.map((path, i) => <path key={i} className="index-line" d={path} data-series="index" vectorEffect="non-scaling-stroke" />)}
       </g>}
       {visible.mood && windowAxis.dates.length > 0 && <g className="trend-view emotion-view" style={{ transform: `matrix(${scaleX}, 0, 0, 1, ${translateX}, 0)` }}>
         {geometry.moods.map((path, i) => <path key={i} className="emotion-line" d={path} stroke={`url(#${id}-emotion)`} data-series="sentiment" vectorEffect="non-scaling-stroke" />)}

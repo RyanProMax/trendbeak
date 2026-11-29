@@ -31,27 +31,7 @@ try{
   assert.equal(await page.locator('[data-calendar-market=CN] rect[data-date]').count(),visibleDates(range.start,range.end).length);
   assert.equal(await warning.count(),0);
   await layout(page,'missing SSR restored');await page.screenshot({path:`${out}/${width}-cold-ssr-restored.png`,fullPage:true});
-  const failedInstrument={market:'CN',symbol:'600000.SS',code:'600000',kind:'stock',name:'无缓存测试股票'};
-  await page.route('**/api/search?*',route=>route.fulfill({json:{data:[failedInstrument]}}));
-  const search=page.getByRole('combobox');await search.fill('600000');await page.getByRole('option').waitFor();await page.getByRole('option').click();
-  await page.locator('[data-market=CN] .market-refresh-error').waitFor();
-  assert.match(await page.locator('[data-market=CN] .instrument-name').innerText(),/沪深 300/);
-  assert.match(await page.locator('[data-market=CN] .market-refresh-error').innerText(),/无缓存测试股票.*仍显示沪深 300/);
-  const fixture=structuredClone(cn);fixture.instrument={...failedInstrument,name:'有缓存测试股票'};fixture.price=123;fixture.history[fixture.asOf].price=123;
-  await page.evaluate(snapshot=>{const records=JSON.parse(localStorage.getItem('trendbeak:last-good:v1'));records.push({schema:1,storedAt:snapshot.freshness.storedAt,snapshot});localStorage.setItem('trendbeak:last-good:v1',JSON.stringify(records));},fixture);
-  await search.fill('600000');await page.getByRole('option').waitFor();await page.getByRole('option').click();await page.locator('[data-market=CN].stock-selected').waitFor();
-  assert.equal(await page.locator('[data-market=CN] .quote').innerText(),'123.00');await page.locator('[data-market=CN] .quote').waitFor();assert.match(await page.locator('[data-market=CN] .instrument-name').innerText(),/无缓存测试股票/);
-  await layout(page,'matching stock backup');
-  await page.clock.fastForward(300001);await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-  assert.doesNotMatch(await page.locator('[data-analysis-market=CN] .trend-status').innerText(),/暂未更新/);
-  await layout(page,'stale benchmark while stock selected');
-  const now=await page.evaluate(()=>new Date().toISOString());fresh=structuredClone(cn);fresh.fetchedAt=now;fresh.freshness={...fresh.freshness,state:'fresh',storedAt:now,ageSeconds:0,via:'upstream'};failed=false;
-  await page.locator('[data-market=CN] .back-market').click();await page.locator('[data-market=CN].stock-selected').waitFor({state:'hidden'});
-  assert.equal(await page.locator('[data-market=CN].stock-selected').count(),0);
-  await page.screenshot({path:`${out}/${width}-recovered-full.png`,fullPage:true});
-  failed=true;await page.evaluate(()=>localStorage.setItem('trendbeak:last-good:v1','broken'));await page.reload({waitUntil:'networkidle'});
-  await page.locator('[data-market=CN] .market-empty').waitFor();assert.equal(await page.locator('[data-calendar-market=CN] rect[data-date]').count(),0);
-  assert.deepEqual(errors,[]);report.push({width,failedRefreshKeepsOriginalTime:original,cachedAt:storedAt,datedBackupRetainedWithoutWarning:true,missingSSRRestoresBrowserBackup:true,exactSymbolSwitch:true,benchmarkDateRetained:true,uncachedSwitchKeepsNamedPrior:true,recoveryClearsStale:true,corruptStorageIgnored:true,errors});await context.close();
+  assert.deepEqual(errors,[]);report.push({width,failedRefreshKeepsOriginalTime:original,cachedAt:storedAt,datedBackupRetainedWithoutWarning:true,missingSSRRestoresBrowserBackup:true});await context.close();
  }
  await writeFile(`${out}/fallback-browser-results.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }finally{await browser.close();await vite.close();}

@@ -1,17 +1,16 @@
 import assert from "node:assert/strict";
 import test, { before, after } from "node:test";
 import { createServer } from "vite";
-let vite, signals, data, history;
+let vite, signals, data;
 before(async () => {
   vite = await createServer({
     configFile: false,
     appType: "custom",
     server: { middlewareMode: true, hmr: false },
   });
-  [signals, data, history] = await Promise.all([
+  [signals, data] = await Promise.all([
     vite.ssrLoadModule("/src/lib/market-signals.ts"),
     vite.ssrLoadModule("/src/server/market-data.ts"),
-    vite.ssrLoadModule("/src/lib/search-history.ts"),
   ]);
 });
 after(async () => {
@@ -112,37 +111,16 @@ test("calendar disables verified exchange holidays without treating data gaps or
   assert.equal(status(cn, "2026-10-08"), "missing");
   assert.equal(status(us, "2026-10-01"), "missing");
 });
-test("search identities are parsed from exchange records and preserve ambiguous numeric tickers", () => {
-  const results = data.parseSearch({
-    QuotationCodeTable: {
-      Data: [
-        { Code: "000001", Name: "平安银行", Classify: "AStock", MktNum: "0" },
-        { Code: "000001", Name: "上证指数", Classify: "Index", MktNum: "1" },
-        { Code: "600519", Name: "贵州茅台", Classify: "AStock", MktNum: "1" },
-        { Code: "NVDA", Name: "英伟达", Classify: "UsStock", MktNum: "105" },
-        { Code: "NVDA", Name: "英伟达", Classify: "UsStock", MktNum: "105" },
-        { Code: "0700", Name: "腾讯控股", Classify: "HK", MktNum: "116" },
-        { Code: "BAD", Name: "<script>", Classify: "UsStock", MktNum: "105" },
-      ],
-    },
-  });
-  assert.deepEqual(
-    results.map((r) => r.symbol),
-    ["000001.SZ", "600519.SS", "NVDA"],
-  );
-  assert.equal(data.validSymbol("US", "https://example.com"), false);
-  assert.equal(data.validSymbol("CN", "000001"), false);
-});
 test("Tencent validates ticker identity and refuses a missing newest session", () => {
   const quote = Array(31).fill("");
-  quote[1] = "贵州茅台";
-  quote[2] = "600519";
+  quote[1] = "沪深 300";
+  quote[2] = "000300";
   quote[30] = "20261028160000";
   const payload = {
     code: 0,
     data: {
-      sh600519: {
-        qt: { sh600519: quote },
+      sh000300: {
+        qt: { sh000300: quote },
         qfqday: [
           ["2026-10-27", "100", "101", "102", "99", "1000"],
           ["2026-10-28", "101", "102", "103", "100", "1200"],
@@ -152,20 +130,20 @@ test("Tencent validates ticker identity and refuses a missing newest session", (
   };
   const result = data.parseTencent(
     payload,
-    "600519.SS",
+    "000300.SS",
     Date.parse("2026-10-28T10:00:00Z"),
   );
   assert.equal(result.price, 102);
   assert.equal(result.session, "closed");
   assert.equal(result.asOf, "2026-10-28");
-  assert.throws(() => data.parseTencent(payload, "600518.SS"), /identity/);
+  assert.throws(() => data.parseTencent(payload, "600518.SS"), /Unsupported/);
   const missing = structuredClone(payload);
-  missing.data.sh600519.qfqday.pop();
+  missing.data.sh000300.qfqday.pop();
   assert.throws(
     () =>
       data.parseTencent(
         missing,
-        "600519.SS",
+        "000300.SS",
         Date.parse("2026-10-28T10:00:00Z"),
       ),
     /Latest/,
@@ -179,9 +157,9 @@ test("Yahoo validates venue, empty bars and in-progress volume", () => {
       result: [
         {
           meta: {
-            symbol: "NVDA",
+            symbol: "^IXIC",
             exchangeTimezoneName: "America/New_York",
-            longName: "NVIDIA",
+            longName: "Nasdaq",
             currency: "USD",
             currentTradingPeriod: {
               regular: {
@@ -209,42 +187,12 @@ test("Yahoo validates venue, empty bars and in-progress volume", () => {
       ],
     },
   };
-  const result = data.parseYahoo(payload, "NVDA", now);
+  const result = data.parseYahoo(payload, "^IXIC", now);
   assert.equal(result.session, "trading");
   assert.equal(result.signals.find((s) => s.id === "volume").value, null);
-  assert.throws(() => data.parseYahoo(payload, "AAPL", now), /identity/);
+  assert.throws(() => data.parseYahoo(payload, "^GSPC", now), /identity/);
   const missing = structuredClone(payload);
   for (const key of ["open", "high", "low", "close"])
     missing.chart.result[0].indicators.quote[0][key][1] = null;
-  assert.throws(() => data.parseYahoo(missing, "NVDA", now), /Missing/);
-});
-test("search history is capped, deduplicated, ordered by use and resilient to invalid storage", () => {
-  let stored = [];
-  for (let i = 0; i < 12; i++)
-    stored = history.remember(stored, {
-      symbol: `A${i}`,
-      code: `A${i}`,
-      name: `Company ${i}`,
-      market: "US",
-      kind: "stock",
-    });
-  assert.equal(stored.length, 10);
-  assert.equal(stored[0].symbol, "A11");
-  stored = history.remember(stored, stored[4]);
-  assert.equal(stored.length, 10);
-  assert.equal(stored[0].symbol, "A7");
-  assert.deepEqual(history.parseHistory("{broken"), []);
-  assert.deepEqual(history.parseHistory("{}"), []);
-  assert.equal(
-    history.parseHistory(JSON.stringify([...stored, ...stored])).length,
-    10,
-  );
-  assert.deepEqual(
-    history.parseHistory(
-      JSON.stringify([
-        { symbol: "<img>", name: "x", code: "x", market: "US", kind: "stock" },
-      ]),
-    ),
-    [],
-  );
+  assert.throws(() => data.parseYahoo(missing, "^IXIC", now), /Missing/);
 });

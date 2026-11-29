@@ -1,10 +1,18 @@
-import type { Market, MarketSnapshot } from "../market-types";
+import { isBenchmark, type Market, type MarketSnapshot } from "../market-types";
 import { readSnapshot, recordFromSnapshot, snapshotKey, validRecord, type SnapshotRecord } from "./snapshot-record";
 import { DEFAULT_SENTIMENT_SOURCE, SENTIMENT_SOURCES } from "./sentiment-sources";
 const STORAGE = "trendbeak:last-good:v1";
 const MAX_BYTES = 2 * 1024 * 1024;
 interface Store { getItem(key: string): string | null; setItem(key: string,value: string): void }
 function records(store: Store): unknown[] { try { const value = JSON.parse(store.getItem(STORAGE) ?? "[]"); return Array.isArray(value) ? value : []; } catch { return []; } }
+export function removeStockStorage(store: Storage | null) {
+  if (!store) return;
+  try {
+    for (const key of ['trendbeak:search-history:v1','stock-daily:search-history:v2']) store.removeItem(key);
+    const saved=records(store), indexes=saved.filter((v:any)=>isBenchmark(v?.snapshot?.instrument?.market,v?.snapshot?.instrument?.symbol) && v.snapshot.instrument.kind==='index');
+    if (indexes.length!==saved.length) store.setItem(STORAGE,JSON.stringify(indexes));
+  } catch { /* Storage may be blocked. */ }
+}
 export function rememberSnapshot(snapshot: MarketSnapshot, store: Store | null, now = Date.now()) {
   if(!store) return;
   if(snapshot.freshness?.state !== "fresh" && snapshot.freshness?.via !== "database") return;
