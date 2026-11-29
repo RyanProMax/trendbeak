@@ -5,6 +5,7 @@ import {usThemeValuationResponse} from './server/us-theme-valuation-response';
 import{marketResponse}from"./server/market-response";
 import { Hono } from "hono";
 import {LinearRouter} from "hono/router/linear-router";
+import {publicOpinions,submitOpinions} from "./server/kol-opinion-api";
 import { shell } from "./server/shell";
 import { readSentiment, sentimentQuery } from "./server/sentiment-store";
 import { DEFAULT_SENTIMENT_SOURCE, SENTIMENT_SOURCES, validSentimentSource } from "./lib/sentiment-sources";
@@ -15,7 +16,9 @@ import {
   searchInstruments,
 } from "./server/market-data";
 
-const app = new Hono<{ Bindings: { SENTIMENT_DB?: D1Database } }>({router:new LinearRouter()});
+const app = new Hono<{ Bindings: { SENTIMENT_DB?: D1Database; KOL_INGEST_TOKEN?: string } }>({router:new LinearRouter()});
+app.get("/api/opinions", c=>publicOpinions(c.env?.SENTIMENT_DB));
+app.post("/api/opinions/ingest", c=>submitOpinions(c.req.raw,c.env?.SENTIMENT_DB,c.env?.KOL_INGEST_TOKEN));
 const productionOrigin = "https://trendbeak.com";
 
 app.get("/api/sentiment/:market", async (c) => {

@@ -1,3 +1,4 @@
+import {useEffect,useState} from 'react';
 import CollapsiblePanel from '../components/CollapsiblePanel';
 
 type Opinion = { horizon: string; author: string; displayName: string; direction: string; summary: string; postedAt: string; url: string; archive?: string };
@@ -6,7 +7,26 @@ export type OpinionReport = { asOf: string | null; groups: Group[] };
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'Asia/Shanghai' });
 const sides = ['多', '空', '中性'];
 
-export default function Opinions({ asOf, groups }: OpinionReport) {
+export default function Opinions(initial: OpinionReport) {
+  const [{asOf,groups},setReport]=useState(initial);
+  useEffect(()=>{
+    let active: AbortController | null=null;
+    const update=async()=>{
+      if(active || document.visibilityState==='hidden') return;
+      const request=new AbortController();active=request;
+      try {
+        const response=await fetch('/api/opinions',{signal:request.signal});
+        if(!response.ok) return;
+        const {data}=await response.json() as {data?: OpinionReport};
+        if(!request.signal.aborted && data && Array.isArray(data.groups)) setReport(data);
+      } catch { /* Retain the last published snapshot. */ }
+      finally { if(active===request) active=null; }
+    };
+    void update();
+    const timer=setInterval(update,120_000);
+    document.addEventListener('visibilitychange',update);
+    return ()=>{active?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',update);};
+  },[]);
   const authors = new Set(groups.flatMap(group => group.opinions.map(item => item.author.toLowerCase()))).size;
   const readout = asOf && <div className="opinions-title-meta">
     <span>{authors} 位博主</span><time dateTime={asOf}>{date.format(new Date(asOf))}</time>
