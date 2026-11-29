@@ -22,7 +22,6 @@
   font-weight: 600;
   color: var(--muted);
 }
-.opinion-group + .opinion-group { border-top: 1px solid var(--line); }
 .opinion-group summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(46px, 8vw, 104px) auto 12px;
@@ -68,7 +67,7 @@
 .home-opinions [data-side="2"], .home-opinions [data-zero="true"] { color: var(--muted); }
 .opinion-group ul { margin: 0 0 8px; padding: 0 14px; list-style: none; background: var(--surface); border-radius: 8px; }
 .opinion-group li { padding-block: 12px; overflow-wrap: anywhere; }
-.opinion-group li + li { border-top: 1px solid var(--line); }
+.opinion-group li + li { padding-top: 16px; }
 .opinion-meta, .opinion-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--muted); }
 .opinion-meta strong { font-size: 13px; color: var(--ink); }
 .opinion-group li p { margin-top: 6px; font-size: 14px; line-height: 1.6; }

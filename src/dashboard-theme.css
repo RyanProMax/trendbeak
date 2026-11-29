@@ -69,7 +69,6 @@ body { background: var(--page); color: var(--ink); }
 .site-disclaimer {
   max-width: 1060px;
   margin-inline: auto;
-  border-top: 1px solid var(--line);
   padding: 18px 0 calc(24px + env(safe-area-inset-bottom));
   color: var(--muted);
   font-size: 12px;
