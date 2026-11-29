@@ -4,7 +4,7 @@ import {chromium} from '@playwright/test';
 const base=process.env.SIGNAL_PREVIEW_URL??'http://127.0.0.1:8798';
 const out=process.env.SIGNAL_ARTIFACT_DIR??'artifacts/screenshots/client-refresh-policy';
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome'});
+const browser=await chromium.launch({headless: true});
 try{
  const context=await browser.newContext(),page=await context.newPage(),requests=[];
  page.on('request',request=>{if(/\/api\/markets\/(CN|US)(?:\?|$)/.test(request.url()))requests.push(request.url());});

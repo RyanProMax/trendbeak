@@ -1,0 +1,82 @@
+{
+  "asOf": "2026-11-29T15:05:42.925Z",
+  "opinions": [
+    {
+      "horizon": "短期",
+      "author": "iiiinvest",
+      "direction": "多",
+      "summary": "认为纳指未破新低，阶段性见底的可能性较高，预计短线反弹延续；跌破周三低点则止损。",
+      "postedAt": "2026-11-27T00:56:59.968Z",
+      "url": "https://x.com/iiiinvest/status/2126118053473636541",
+      "archive": "https://xzhishu.com/tweets/f4029b28-8c8b-4cf2-a99f-81a20589c94c",
+      "scope": "大盘",
+      "subject": "纳指"
+    },
+    {
+      "scope": "板块",
+      "subject": "AI 科技",
+      "horizon": "中期",
+      "author": "aleabitoreddit",
+      "direction": "多",
+      "summary": "认为这轮下跌主要是拥挤交易退潮，算力和网络的需求仍强，估值回落后对 2027 年初的 AI 板块偏多。",
+      "postedAt": "2026-11-27T04:02:26.021Z",
+      "url": "https://x.com/aleabitoreddit/status/2126164719522426935",
+      "archive": "https://www.trackserenity.com/posts/2026-11-27"
+    },
+    {
+      "scope": "板块",
+      "subject": "AI 科技",
+      "horizon": "长期",
+      "author": "aleabitoreddit",
+      "direction": "多",
+      "summary": "仍长期看好 AI；认为基板、激光器和高带宽内存等供给瓶颈，中期有望拿到更多产业利润。",
+      "postedAt": "2026-11-29T07:56:25.657Z",
+      "url": "https://x.com/aleabitoreddit/status/2126948381755138312",
+      "archive": "https://www.trackserenity.com/posts/2026-11-29"
+    },
+    {
+      "scope": "板块",
+      "subject": "半导体",
+      "horizon": "短期",
+      "author": "iiiinvest",
+      "direction": "多",
+      "summary": "短线看半导体反弹，表示会把板块仓位持有到这轮反弹结束。",
+      "postedAt": "2026-11-28T02:13:16.184Z",
+      "url": "https://x.com/iiiinvest/status/2126499635380605162",
+      "archive": "https://xzhishu.com/tweets/5185eb46-7840-4589-b0a6-0b60d8bf402d"
+    },
+    {
+      "scope": "大盘",
+      "subject": "标普500",
+      "horizon": "短期",
+      "author": "ArtofSpecuycky",
+      "direction": "空",
+      "summary": "认为标普期货在反弹后出现假突破，除非重新收复跌势，否则短期偏空。",
+      "postedAt": "2026-11-27T17:25:28.285Z",
+      "url": "https://x.com/ArtofSpecuycky/status/2126366810585141259",
+      "archive": "https://offmedian.com/kol/ArtofSpecuycky"
+    },
+    {
+      "scope": "大盘",
+      "subject": "纳指",
+      "horizon": "短期",
+      "author": "ArtofSpecuycky",
+      "direction": "中性",
+      "summary": "把纳指视为区间震荡，认为重新站稳长期均线前还不能确认反转。",
+      "postedAt": "2026-11-27T17:25:28.285Z",
+      "url": "https://x.com/ArtofSpecuycky/status/2126366810585141259",
+      "archive": "https://offmedian.com/kol/ArtofSpecuycky"
+    },
+    {
+      "scope": "大盘",
+      "subject": "美股",
+      "horizon": "短期",
+      "author": "thankUcrypto",
+      "direction": "多",
+      "summary": "认为二次探底已有资金承接，美股仍有韧性，倾向观察反弹能否延续。",
+      "postedAt": "2026-11-26T00:31:13.610Z",
+      "url": "https://x.com/thankUcrypto/status/2125749179712676308",
+      "archive": "https://xzhishu.com/tweets/24c4a438-744a-46f9-a8fb-8a2f714d1ea9"
+    }
+  ]
+}

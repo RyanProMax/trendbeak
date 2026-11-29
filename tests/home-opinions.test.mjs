@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+import { prepareOpinions } from '../scripts/kol-opinions.mjs';
+import worker from '../dist/_worker.js';
+
+test('homepage provides the complete prepared opinion snapshot without loading a second page or the old radar', async () => {
+  const url = 'https://trendbeak.com';
+  const context = { waitUntil() {} };
+  const expected = prepareOpinions(JSON.parse(await readFile('data/kol-opinions.json','utf8')));
+  const response = await worker.fetch(new Request(url+'/'), undefined, context);
+  assert.equal(response.status,200);
+  const doc = new JSDOM(await response.text()).window.document;
+  const home = doc.querySelector('main #opinions');
+  assert.ok(home);
+  assert.deepEqual(JSON.parse(doc.querySelector('#trendbeak-data').textContent).opinions,expected);
+  assert.equal(home.querySelectorAll('.opinion-group').length,expected.groups.length);
+  const links = [...home.querySelectorAll('a[href^="https://x.com/"]')].map(a=>a.getAttribute('href'));
+  assert.deepEqual(links,expected.groups.flatMap(g=>g.opinions.map(o=>o.url)));
+  const rows = expected.groups.flatMap(g => g.opinions);
+  assert.deepEqual([...home.querySelectorAll('.opinion-meta strong')].map(name => name.textContent), rows.map(row => row.displayName));
+  assert.ok(!home.textContent.includes('@ArtofSpecuycky'));
+  assert.equal(doc.querySelector('[data-panel="sentiment"], .six-factor-graphic, a[href="/opinions"]'),null);
+  assert.equal((await worker.fetch(new Request(url+'/opinions'),undefined,context)).status,404);
+});

@@ -14,6 +14,8 @@ export default defineConfig(({ mode }) => {
           input: "src/client.tsx",
           output: {
             entryFileNames: "client.js",
+            // Lazy app modules must not re-import the versioned hydration entry for bundler helpers.
+            codeSplitting: { groups: [{ name: "client-runtime", test: /rolldown\/runtime\.js$/ }] },
             chunkFileNames: "chunks/[name]-[hash].js",
             assetFileNames: (asset) =>
               asset.names.some((name) => name.endsWith(".css"))

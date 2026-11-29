@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
 // with `node scripts/render-brand-assets.mjs` using an installed Chrome.
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
-  : ['win32', 'darwin'].includes(process.platform) ? { channel: 'chrome' } : {});
+  : ['win32', 'darwin'].includes(process.platform) ? { headless: true } : {});
 const data = text => 'data:image/svg+xml;base64,' + Buffer.from(text).toString('base64');
 const icon = data(await readFile('public/app-icon.svg', 'utf8'));
 const small = data(await readFile('public/favicon.svg', 'utf8'));

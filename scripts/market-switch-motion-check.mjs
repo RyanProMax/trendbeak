@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 const base=process.env.SIGNAL_PREVIEW_URL??'http://127.0.0.1:8788';
 const out=process.env.SIGNAL_ARTIFACT_DIR??'artifacts/screenshots/market-motion';
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome'}),results=[];
+const browser=await chromium.launch({headless: true}),results=[];
 const state=page=>page.evaluate(()=>({market:document.querySelector('main').dataset.market,selected:document.querySelector('main').dataset.selectedDate,start:document.querySelector('.trend-range-control')?.dataset.start,end:document.querySelector('.trend-range-control')?.dataset.end,url:location.search,opacity:getComputedStyle(document.querySelector('main')).opacity,transform:getComputedStyle(document.querySelector('main')).transform,animations:document.querySelector('main').getAnimations().map(a=>({state:a.playState,duration:a.effect.getTiming().duration}))}));
 async function pointer(page,market){const slider=page.getByRole('slider',{name:'切换市场',exact:true});await slider.scrollIntoViewIfNeeded();const rect=await slider.boundingBox();await page.mouse.click(rect.x+rect.width*(market==='US'?.8:.2),rect.y+rect.height/2);}
 async function observeAnimations(context){await context.addInitScript(()=>{

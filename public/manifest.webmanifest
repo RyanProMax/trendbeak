@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "trendbeak",
-  "short_name": "trendbeak",
+  "name": "Trendbeak",
+  "short_name": "Trendbeak",
   "description": "A 股与美股每日行情、年度涨跌与关键技术指标。",
   "lang": "zh-CN",
   "start_url": "/",

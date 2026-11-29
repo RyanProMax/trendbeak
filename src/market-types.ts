@@ -115,6 +115,7 @@ export interface MarketState {
 }
 
 export interface PageData {
+  opinions?: import("./pages/Opinions").OpinionReport;
   markets: Record<Market, MarketState>;
   requestUrl: string;
 }

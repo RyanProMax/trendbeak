@@ -10,7 +10,7 @@ async function activateMarket(page) {
  await page.locator(`main[data-market="${market}"] .trend-range-control`).waitFor();
 }
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome'}),results=[];
+const browser=await chromium.launch({headless: true}),results=[];
 try {
  for(const width of [1440,390])for(const scheme of ['light','dark']) {
   const context=await browser.newContext({viewport:{width,height:1000},colorScheme:scheme,reducedMotion:'reduce'}),page=await context.newPage();

@@ -7,7 +7,7 @@ const out = process.env.SIGNAL_ARTIFACT_DIR ?? 'artifacts/screenshots/market-lay
 await mkdir(out, {recursive: true});
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}
-  : {channel: 'chrome'});
+  : {headless: true});
 const results = [];
 const selectors = ['.annual-calendar', '.heat-legend', '.market-signals > .panel-heading', '.trend-wrap', '.trend-range-control', '[data-panel="sentiment"]'];
 

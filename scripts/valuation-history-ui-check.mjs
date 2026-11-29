@@ -4,7 +4,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {chromium} from '@playwright/test';
 const base=process.env.SIGNAL_PREVIEW_URL??'http://127.0.0.1:8801',out=process.env.SIGNAL_ARTIFACT_DIR??'artifacts/valuation-history-ui';
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome'}),results=[];
+const browser=await chromium.launch({headless: true}),results=[];
 const fmt=(v,n)=>v===null?'—':new Intl.NumberFormat('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}).format(v);
 async function open(width=1440,scheme='light') {const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme});await p.goto(base,{waitUntil:'networkidle'});await p.locator('.index-valuations tbody tr').first().waitFor();await p.evaluate(s=>document.documentElement.dataset.theme=s,scheme);await p.evaluate(()=>document.fonts.ready);return p;}
 async function select(p,offset=8){const slider=p.locator('.chart-hit-area');await slider.focus();await slider.press('End');if(offset){for(let i=0;i<20;i++){if(await p.locator('.interactive-trend').getAttribute('data-active-date')==='2026-10-29')break;await slider.press('ArrowLeft');}}await slider.press('Enter');await slider.press('Escape');}

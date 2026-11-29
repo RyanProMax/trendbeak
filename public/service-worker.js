@@ -1,7 +1,7 @@
-const CACHE_NAME = "trendbeak-shell-v4-logo13";
+const CACHE_NAME = "trendbeak-shell-v5-logo13";
 const PRECACHE = [
   "/offline",
-  "/manifest.webmanifest?v=13",
+  "/manifest.webmanifest?v=14",
   "/favicon.svg?v=13",
   "/trendbeak-wordmark.svg?v=13",
   "/trendbeak-wordmark-dark.svg?v=13",

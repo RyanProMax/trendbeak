@@ -39,30 +39,17 @@ test('missing or invalid percentiles have no color, while both boundaries remain
   }
 });
 
-test('numbers and fills share stage variables, preserving current and selected-date ranks, raw readings and widths', () => {
+test('chart admits paired real 0–100 ranks only and never shows details or a series list', () => {
   const date='2026-11-06';
   for (const p of [0,12.34,20,40,50,60,80,87.65,100,null]) {
     const reading={value:1.23,percentile:p,from:'2016-11-07',through:'2026-11-05',samples:2400};
-    const row={code:'000300',name:'沪深300',date,pb:{...reading},ps:{...reading,value:2.34}};
-    const original=structuredClone(row);
+    const row={code:'000300',name:'沪深300',date,pb:{...reading},ps:{...reading,value:2.34}}, original=structuredClone(row);
     for (const selectedDate of [undefined,date,'2026-11-05']) {
       const dom=new JSDOM(renderToStaticMarkup(React.createElement(Valuations,{rows:[row],date:selectedDate}))),doc=dom.window.document;
-      const shown=selectedDate===undefined||selectedDate===date,valid=shown&&p!==null;
-      const fills=[...doc.querySelectorAll('.valuation-track i')];
-      assert.equal(fills.length,valid?2:0);
-      for(const fill of fills) assert.equal(fill.style.width,`${p}%`);
-      for(const trigger of doc.querySelectorAll('.valuation-trigger')){
-        assert.equal(trigger.dataset.percentileStage,valid?String(stage(p)):'missing');
-        assert.equal(trigger.style.getPropertyValue('--percentile-light'),valid?color(p,'light'):'');
-        assert.equal(trigger.style.getPropertyValue('--percentile-dark'),valid?color(p,'dark'):'');
-        assert.ok(trigger.querySelector('b'));
-      }
-      assert.deepEqual([...doc.querySelectorAll('.valuation-reading b')].map(el=>el.textContent),[valid?`${p.toFixed(1)}%`:'—',valid?`${p.toFixed(1)}%`:'—']);
-      assert.deepEqual([...doc.querySelectorAll('.valuation-reading small')].map(el=>el.textContent),shown?['1.23倍','2.34倍']:['—','—']);
-      assert.equal(doc.querySelectorAll('button.valuation-help').length,2);
-      assert.equal(doc.querySelectorAll('.panel-heading time').length,0);
-      assert.equal(doc.querySelector('table').dataset.valuationDate,selectedDate??date);
-      assert.match(doc.querySelector('table').getAttribute('aria-label'),/2026年11月/);
+      const valid=(selectedDate===undefined||selectedDate===date)&&p!==null,chart=doc.querySelector('.valuation-map-plot');
+      assert.equal(!!chart, valid);
+      if(valid) assert.ok(chart.getAttribute('aria-label').includes(`PB 1.23× (${p.toFixed(1)}%)，PS 2.34× (${p.toFixed(1)}%)`));
+      assert.equal(doc.querySelector('table, .valuation-map-key, .valuation-map-details, .panel-heading time'),null);
       dom.window.close();
     }
     assert.deepEqual(row,original);

@@ -24,7 +24,7 @@ for(const market of ['CN','US','US-NVDA']){
  snapshot.sentiment?.observations.sort((a,b)=>a.date.localeCompare(b.date));
  fixtures[market]=body;
 }
-const browser=await chromium.launch({channel:'chrome'}),results=[];
+const browser=await chromium.launch({headless: true}),results=[];
 try{
  for(const scheme of (process.env.READOUT_SCHEMES?.split(',')??['light','dark']))for(const width of (process.env.READOUT_WIDTHS?.split(',').map(Number)??[1440,390,320])){
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:scheme,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];

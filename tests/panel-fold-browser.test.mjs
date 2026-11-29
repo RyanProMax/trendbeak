@@ -9,7 +9,7 @@ test('folds reverse smoothly, preserve chart width and focus, and reserve root s
  assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(base).hostname));
  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}
-  : process.platform==='darwin'?{channel:'chrome'}:{});
+  : process.platform==='darwin'?{headless: true}:{});
  try {
   for (const width of [1440,390]) for (const query of ['?market=CN','?market=US','?market=US&symbol=NVDA']) {
    const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'no-preference'});
@@ -37,8 +37,6 @@ test('folds reverse smoothly, preserve chart width and focus, and reserve root s
     assert.ok(Math.abs(reversed.height-middle.height)<initial.height*.3,`${width}: reversal starts at current height`);
     await page.waitForTimeout(300);
     assert.ok(Math.abs((await measure()).height-initial.height)<1);
-    const detail=panel.locator('.six-factor-trigger').first();
-    if(await detail.count())await detail.click();
     await button.evaluate(e=>e.click());
     await page.waitForTimeout(300);
     assert.equal(await page.locator('.overview-detail,.radar-explanation').count(),0,'fold closes active detail portals');

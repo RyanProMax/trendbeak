@@ -20,6 +20,11 @@ export function number(
   return `${value < 0 ? "−" : signed && value > 0 ? "+" : ""}${magnitude}`;
 }
 
+export function valuationMetric(value: number | null, percentile: number): string {
+  const multiple = value === null || !Number.isFinite(value) ? '—' : number(value, 2) + '×';
+  return `${multiple} (${number(percentile, 1)}%)`;
+}
+
 export function tone(value: number | null): string {
   return value === null || value === 0 ? "neutral" : value > 0 ? "up" : "down";
 }

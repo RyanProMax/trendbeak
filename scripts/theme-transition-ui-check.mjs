@@ -4,7 +4,7 @@ import {chromium} from '@playwright/test';
 const base=process.env.SIGNAL_PREVIEW_URL??'http://127.0.0.1:8812';
 const out=process.env.SIGNAL_ARTIFACT_DIR??'artifacts/theme-transition';
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',ignoreDefaultArgs:['--hide-scrollbars'],args:['--disable-features=OverlayScrollbar']});
+const browser=await chromium.launch({headless: true,ignoreDefaultArgs:['--hide-scrollbars'],args:['--disable-features=OverlayScrollbar']});
 const results=[];
 async function frame(page,path){
  const png=await page.screenshot({path});

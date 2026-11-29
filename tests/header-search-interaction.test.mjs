@@ -50,16 +50,15 @@ test('search reflects only authoritative selections, preserves failed selections
  }
 });
 
-test('header stays in document flow and valuation help buttons are outside panel toggle',async()=>{
+test('header stays in document flow and valuation panel has no nested or helper buttons',async()=>{
  const vite=await createServer({configFile:false,appType:'custom',logLevel:'silent',server:{middlewareMode:true,hmr:false,ws:false}});
  try {
   const Header=(await vite.ssrLoadModule('/src/components/StickyHeader.tsx')).default;
   assert.match(renderToStaticMarkup(React.createElement(Header,null,'content')),/sticky-header-backdrop/);
   const Valuations=(await vite.ssrLoadModule('/src/components/IndexValuations.tsx')).default;
   const dom=new JSDOM(renderToStaticMarkup(React.createElement(Valuations,{rows:[]})));
-  assert.equal(dom.window.document.querySelectorAll('thead .valuation-help').length,2);
+  assert.equal(dom.window.document.querySelector('table, .valuation-help'),null);
   assert.equal(dom.window.document.querySelectorAll('button button').length,0);
-  for(const button of dom.window.document.querySelectorAll('.valuation-help')) assert.equal(button.getAttribute('aria-expanded'),'false');
   dom.window.close();
  }finally{await vite.close();}
 });

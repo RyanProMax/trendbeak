@@ -10,7 +10,7 @@ test('history restoration cancels a pending stock selection and preserves author
   const fixture = await (await fetch(new URL('/api/markets/US?symbol=NVDA&view=sentiment-v1',base))).json();
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
     ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
-    : process.platform === 'darwin' ? { channel: 'chrome' } : {});
+    : process.platform === 'darwin' ? { headless: true } : {});
   try {
     const page = await browser.newPage();
     await page.addInitScript(instrument => localStorage.setItem('trendbeak:search-history:v1', JSON.stringify([instrument])), fixture.data.instrument);

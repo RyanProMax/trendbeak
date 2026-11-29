@@ -15,13 +15,10 @@ import StockSearch from "./components/StockSearch";
 import MarketSwitch from "./components/MarketSwitch";
 import {useMarketMotion} from "./components/useMarketMotion";
 import { type ViewState } from "./components/MarketCard";
-import { CalendarSkeleton, SignalsSkeleton, SentimentSkeleton } from "./components/MarketSkeleton";
+import { CalendarSkeleton, SignalsSkeleton } from "./components/MarketSkeleton";
 import YearHeatmap, { HeatLegend } from "./components/YearHeatmap";
-import {MarketSentimentRadar} from "./components/ChinaSentimentRadar";
-import{US_LABELS,usReadings}from"./lib/us-overview";
 import IndexValuations from "./components/IndexValuations";
-import USSectorValuations from "./components/USSectorValuations";
-import {chinaReadings} from "./lib/china-overview";
+import USThemeValuations from "./components/USThemeValuations";
 import MarketTrend from "./components/MarketTrend";
 import TrendRangeControl from "./components/TrendRange";
 import { clampWindow, historyBounds, latestWindow, windowDays, persistTrendWindow, restoreTrendWindow, type TrendWindow } from "./lib/trend-window";
@@ -32,6 +29,7 @@ import { recordFromSnapshot, readSnapshot, validRecord, validSnapshot } from "./
 import { DATA_VERSION, fetchQuote } from "./lib/client-version";
 import { expandSnapshot } from "./lib/expand-snapshot";
 import { displayDate } from "./lib/market-format";
+import Opinions from "./pages/Opinions";
 
 export type { PageData } from "./market-types";
 function browserStorage() { try { return window.localStorage; } catch { return null; } }
@@ -245,7 +243,7 @@ function Dashboard({ data }: { data: PageData }) {
   const visit=async(instrument:Instrument,record=true)=>{
     changeMarket(instrument.market,false);
     const epoch=++navigationEpoch.current;
-    if(instrument.kind==='stock'&&(!benchmarkCurrent.current[instrument.market]||(instrument.market==='US'?!benchmarkCurrent.current.US?.usOverview:!benchmarkCurrent.current.CN?.chinaOverview))) await ensureBenchmark(instrument.market);
+    if(instrument.kind==='stock'&&(!benchmarkCurrent.current[instrument.market]||(instrument.market==='CN'&&!benchmarkCurrent.current.CN?.chinaOverview?.valuations))) await ensureBenchmark(instrument.market);
     if(epoch!==navigationEpoch.current)return false;
     const ok=await load(instrument,true);
     if(epoch!==navigationEpoch.current)return false;
@@ -331,11 +329,10 @@ function Dashboard({ data }: { data: PageData }) {
             </section>;
           })}</div>
         </CollapsiblePanel>
-        {!activeSnapshot&&markets[activeMarket].loading&&markets[activeMarket].instrument.kind==='index'&&<SentimentSkeleton market={activeMarket}/>}
         {mounted&&activeSnapshot?.instrument.kind==='stock'&&hasStockRadar(activeSnapshot,globalDate??activeSnapshot.asOf)&&<CollapsiblePanel panelKey="stock-radar" title="个股技术指标" className="stock-technical-panel"><TechnicalRadar key={activeSnapshot.instrument.symbol} snapshot={activeSnapshot} date={globalDate??activeSnapshot.asOf}/></CollapsiblePanel>}
-        {mounted&&markets[activeMarket].snapshot&&markets[activeMarket].snapshot!.instrument.kind!=='stock'&&<MarketSentimentRadar date={globalDate??markets[activeMarket].snapshot!.asOf} market={activeMarket} labels={activeMarket==='US'?US_LABELS:undefined} readings={activeMarket==='CN'?chinaReadings(benchmarks.CN??markets.CN.snapshot!,globalDate??markets.CN.snapshot!.asOf):usReadings(benchmarks.US??markets.US.snapshot!,globalDate??markets.US.snapshot!.asOf)}/>}
         {activeMarket==='CN'&&benchmarks.CN?.chinaOverview?.valuations&&<IndexValuations rows={benchmarks.CN.chinaOverview.valuations.rows} date={globalDate}/>}
-        {mounted&&activeMarket==='US'&&activeSnapshot?.instrument.kind!=='stock'&&globalDate&&<USSectorValuations date={globalDate} viewMode={selectedDate == null ? "latest" : "historical"}/>}
+        {mounted&&activeMarket==='US'&&activeSnapshot?.instrument.kind!=='stock'&&globalDate&&<USThemeValuations date={globalDate}/>}
+        {data.opinions && <Opinions {...data.opinions}/>}
         </PanelPreferences>
       </main>
       <footer className="site-disclaimer">仅供学习用途，不作商业行为。</footer>
@@ -358,10 +355,10 @@ export default function Document({ data }: { data: PageData }) {
         />
         <meta name="color-scheme" content="light dark"/>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
-        <meta name="application-name" content="trendbeak" />
+        <meta name="application-name" content="Trendbeak" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="trendbeak" />
+        <meta name="apple-mobile-web-app-title" content="Trendbeak" />
         <meta
           name="description"
           content="A 股与美股每日行情、年度涨跌与关键技术指标。"
@@ -379,7 +376,7 @@ export default function Document({ data }: { data: PageData }) {
         <meta name="twitter:title" content="trendbeak · 每日市场信号" />
         <meta name="twitter:image" content={new URL("/og.png?v=13", data.requestUrl).href} />
         <link rel="canonical" href={data.requestUrl} />
-        <link rel="manifest" href="/manifest.webmanifest?v=13" />
+        <link rel="manifest" href="/manifest.webmanifest?v=14" />
         <link rel="icon" href="/favicon.ico?v=13" sizes="any" />
         <link rel="icon" href="/favicon-16.png?v=13" type="image/png" sizes="16x16" />
         <link rel="icon" href="/favicon-32.png?v=13" type="image/png" sizes="32x32" />

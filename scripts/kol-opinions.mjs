@@ -1,0 +1,62 @@
+const authorNames = new Map([
+  ['qinbafrank', '秦巴 Frank'],
+  ['xiaomustock', '川沐'],
+  ['aleabitoreddit', 'Serenity'],
+  ['thankucrypto', '熬鹰'],
+  ['iiiinvest', '电鱼哥'],
+  ['lianshangbiji', '发财姐'],
+  ['cc235169', 'Mikasa'],
+  ['artofspecuycky', 'Art of Speculation'],
+]);
+const horizons = ['短期', '中期', '长期', '未注明'];
+const directions = ['多', '空', '中性'];
+const scopes = ['大盘', '板块'];
+const archiveLink = (row) => row.archive === undefined || (typeof row.archive === 'string' && (
+  /^https:\/\/www\.trackserenity\.com\/posts\/\d{4}-\d{2}-\d{2}$/.test(row.archive) &&
+    row.author.toLowerCase() === 'aleabitoreddit' && row.archive.endsWith(row.postedAt.slice(0, 10)) ||
+  /^https:\/\/xzhishu\.com\/tweets\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.archive) ||
+  row.archive === 'https://offmedian.com/kol/' + row.author));
+const timestamp = (value) =>
+  typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value) &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString().replace('.000Z', 'Z') === value.replace('.000Z', 'Z');
+
+export function prepareOpinions(report) {
+  if (!report || !Array.isArray(report.opinions) || report.opinions.length > 400 ||
+      (report.opinions.length ? !timestamp(report.asOf) : report.asOf !== null)) {
+    throw new Error('Invalid opinions snapshot');
+  }
+  const latest = new Map();
+  for (const row of report.opinions) {
+    if (!row || !scopes.includes(row.scope) ||
+        typeof row.subject !== 'string' || !/^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z0-9 ]{1,23}$/u.test(row.subject) ||
+        !horizons.includes(row.horizon) || !directions.includes(row.direction) ||
+        typeof row.author !== 'string' || !authorNames.has(row.author.toLowerCase()) ||
+        typeof row.summary !== 'string' || !row.summary.trim() || row.summary.length > 280 ||
+        !timestamp(row.postedAt) || Date.parse(row.postedAt) > Date.parse(report.asOf) ||
+        typeof row.url !== 'string' ||
+        !new RegExp('^https://x\\.com/' + row.author + '/status/[0-9]{5,25}$', 'i').test(row.url) || !archiveLink(row)) {
+      throw new Error('Invalid opinion or evidence');
+    }
+    const key = [row.scope, row.subject, row.author.toLowerCase()].join(':');
+    const previous = latest.get(key);
+    if (previous && Date.parse(previous.postedAt) === Date.parse(row.postedAt)) {
+      if (previous.horizon !== row.horizon || previous.direction !== row.direction || previous.url !== row.url || previous.archive !== row.archive || previous.summary !== row.summary)
+        throw new Error('Conflicting opinions at the same timestamp');
+      continue;
+    }
+    if (!previous || Date.parse(previous.postedAt) < Date.parse(row.postedAt)) latest.set(key, row);
+  }
+  const groups = new Map();
+  for (const row of latest.values()) {
+    const key = row.scope + ':' + row.subject;
+    if (!groups.has(key)) groups.set(key, { scope: row.scope, subject: row.subject, counts: [0, 0, 0], opinions: [] });
+    const group = groups.get(key);
+    group.counts[directions.indexOf(row.direction)]++;
+    group.opinions.push({ ...row, displayName: authorNames.get(row.author.toLowerCase()) });
+  }
+  for (const group of groups.values()) group.opinions.sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
+  return { asOf: report.asOf, groups: [...groups.values()].sort((a, b) =>
+    scopes.indexOf(a.scope) - scopes.indexOf(b.scope) || b.opinions.length - a.opinions.length ||
+    a.subject.localeCompare(b.subject, 'zh-CN')) };
+}
