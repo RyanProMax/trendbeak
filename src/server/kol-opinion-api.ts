@@ -12,7 +12,7 @@ type Opinion = {scope:string;subject:string;author:string;direction:string;summa
 const fields = ['scope','subject','author','direction','summary','horizon','postedAt','url'] as const;
 export const maxOpinionBatchBytes = 20_000;
 const maxBatch = 24;
-export const opinionUpsert='INSERT INTO kol_opinion_latest (scope,subject,author,posted_ms,row_json) VALUES (?,?,?,?,?) ON CONFLICT (scope,subject,author) DO UPDATE SET posted_ms=excluded.posted_ms,row_json=excluded.row_json WHERE excluded.posted_ms>kol_opinion_latest.posted_ms';
+export const opinionUpsert='INSERT INTO kol_opinion_latest (scope,subject,horizon,author,posted_ms,row_json) VALUES (?,?,?,?,?,?) ON CONFLICT (scope,subject,horizon,author) DO UPDATE SET posted_ms=excluded.posted_ms,row_json=excluded.row_json WHERE excluded.posted_ms>kol_opinion_latest.posted_ms';
 const writeHeaders = {'Cache-Control':'no-store'};
 const json = (data:unknown,status=200) => Response.json(data,{status,headers:writeHeaders});
 
@@ -51,9 +51,9 @@ export function normalizeOpinionRows(input:unknown, now:number) {
     if(!Number.isFinite(posted) || Math.abs(posted-real)>1000 || real>now || real<now-UPDATE_WINDOW) throw new TypeError();
     const clean={author:author.toLowerCase(),scope,subject,direction,summary:summary.trim(),horizon,postedAt:new Date(real).toISOString(),url};
     prepareOpinions({asOf:new Date(now).toISOString(),opinions:[clean]});
-    const key=[scope,subject,clean.author].join(':');
+    const key=[scope,subject,horizon,clean.author].join(':');
     const before=newest.get(key), time=clean.postedAt;
-    if(before?.postedAt===time && (before.direction!==direction || before.url!==url || before.summary!==clean.summary || before.horizon!==horizon)) throw new TypeError();
+    if(before?.postedAt===time && (before.direction!==direction || before.url!==url || before.summary!==clean.summary)) throw new TypeError();
     if(!before || time>before.postedAt) newest.set(key,clean);
   }
   return [...newest.values()];
@@ -72,18 +72,18 @@ export async function submitOpinions(request:Request, db?:D1Database, secret?:st
   } catch(error) { return json({error:error instanceof RangeError?'payload_too_large':'invalid_batch'},error instanceof RangeError?413:400); }
   if(dryRun || !rows.length) return json({accepted:rows.length,updated:0,dryRun});
   try {
-    const results=await db.batch(rows.map(row=>db.prepare(opinionUpsert).bind(row.scope,row.subject,row.author,Date.parse(row.postedAt),JSON.stringify(row))));
+    const results=await db.batch(rows.map(row=>db.prepare(opinionUpsert).bind(row.scope,row.subject,row.horizon,row.author,Date.parse(row.postedAt),JSON.stringify(row))));
     return json({accepted:rows.length,updated:results.reduce((sum,row)=>sum+(row.meta.changes??0),0),dryRun});
   } catch { return json({error:'store_unavailable'},503); }
 }
 export async function publicOpinions(db?:D1Database, now=Date.now()) {
   if(!db) return json({error:'store_unavailable'},503);
   try {
-    const {results}=await db.prepare('SELECT row_json FROM kol_opinion_latest WHERE posted_ms>=? ORDER BY posted_ms DESC LIMIT 300')
+    const {results}=await db.prepare('SELECT row_json FROM kol_opinion_latest WHERE posted_ms>=? ORDER BY posted_ms DESC LIMIT 900')
       .bind(now-DISPLAY_WINDOW).all<{row_json:string}>();
     const byKey=new Map<string, Opinion>();
     for(const row of [...baseline.opinions,...results.map(v=>JSON.parse(v.row_json) as Opinion)]) {
-      const key=[row.scope,row.subject,row.author.toLowerCase()].join(':');
+      const key=[row.scope,row.subject,row.horizon,row.author.toLowerCase()].join(':');
       if(Date.parse(row.postedAt)>=now-DISPLAY_WINDOW && (!byKey.has(key) || row.postedAt>byKey.get(key)!.postedAt)) byKey.set(key,row);
     }
     const opinions=[...byKey.values()].sort((a,b)=>b.postedAt.localeCompare(a.postedAt));

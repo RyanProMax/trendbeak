@@ -29,3 +29,16 @@ test('accepts the documented archive URLs and rejects lookalikes', () => {
     assert.throws(() => prepareOpinions({ asOf, opinions: [{ ...supported, archive: url }] }));
   }
 });
+
+test('direction needs three authors and an absolute majority within one known horizon',()=>{
+  const vote=(author,direction,horizon='短期',postedAt=row.postedAt)=>({...row,author,direction,horizon,postedAt,url:'https://x.com/'+author+'/status/12345'});
+  const calc=opinions=>prepareOpinions({asOf,opinions}).groups[0].byHorizon;
+  const a=vote('iiiinvest','多'),b=vote('cc235169','多'),c=vote('aleabitoreddit','中性');
+  assert.deepEqual(calc([a,b]),[{horizon:'短期',counts:[2,0,0],consensus:null}]);
+  assert.deepEqual(calc([a,b,c]),[{horizon:'短期',counts:[2,0,1],consensus:'偏多'}]);
+  assert.equal(calc([a,b,c,vote('xiaomustock','空')])[0].consensus,'多空分歧');
+  assert.equal(calc([{...a,direction:'空'},{...b,direction:'空'},c])[0].consensus,'偏空');
+  assert.equal(calc([a,b,c].map(v=>({...v,horizon:'未注明'})))[0].consensus,null);
+  assert.deepEqual(calc([a,b,c,vote('iiiInvest','空','长期'),vote('IIIINVEST','中性','短期','2026-11-29T03:00:00Z')]),[
+    {horizon:'短期',counts:[1,0,2],consensus:null},{horizon:'长期',counts:[0,1,0],consensus:null}]);
+});

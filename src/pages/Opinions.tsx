@@ -2,7 +2,8 @@ import {useEffect,useState} from 'react';
 import CollapsiblePanel from '../components/CollapsiblePanel';
 
 type Opinion = { horizon: string; author: string; displayName: string; direction: string; summary: string; postedAt: string; url: string; archive?: string };
-type Group = { scope: string; subject: string; counts: number[]; opinions: Opinion[] };
+type Horizon = { horizon: string; counts: number[]; consensus: string | null };
+type Group = { scope: string; subject: string; byHorizon: Horizon[]; opinions: Opinion[] };
 export type OpinionReport = { asOf: string | null; groups: Group[] };
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'Asia/Shanghai' });
 const sides = ['多', '空', '中性'];
@@ -18,7 +19,7 @@ export default function Opinions(initial: OpinionReport) {
         const response=await fetch('/api/opinions',{signal:request.signal});
         if(!response.ok) return;
         const {data}=await response.json() as {data?: OpinionReport};
-        if(!request.signal.aborted && data && Array.isArray(data.groups)) setReport(data);
+        if(!request.signal.aborted && data && Array.isArray(data.groups) && data.groups.every(group => Array.isArray(group.byHorizon))) setReport(data);
       } catch { /* Retain the last published snapshot. */ }
       finally { if(active===request) active=null; }
     };
@@ -38,15 +39,19 @@ export default function Opinions(initial: OpinionReport) {
             const current = groups.filter(group => group.scope === scope);
             return current.length ? <section key={scope} aria-label={scope} className="opinions-scope">
               <h3>{scope}</h3>
-              {current.map(({ subject, counts, opinions }) => <details key={subject} className="opinion-group">
+              {current.map(({ subject, byHorizon, opinions }) => <details key={subject} className="opinion-group">
                 <summary>
                   <strong className="opinion-symbol">{subject}</strong>
-                  <span className="opinion-bar" aria-hidden="true">{counts.map((count, i) => count > 0 &&
-                    <i key={sides[i]} data-side={i} style={{flex: count}}/>)}</span>
-                  <span className="opinion-counts">{sides.map((side, i) =>
-                    <span key={side} data-side={i} data-zero={counts[i] === 0}>{side} <b>{counts[i]}</b></span>)}</span>
+                  <span className="opinion-horizons">{byHorizon.map(({horizon, counts, consensus}) =>
+                    <span key={horizon} className="opinion-horizon">
+                      <span className="opinion-consensus" data-side={consensus === '偏多' ? 0 : consensus === '偏空' ? 1 : undefined} data-direction={Boolean(consensus)}>
+                        {horizon}{consensus === '多空分歧' ? ' · 多空分歧' : consensus}
+                      </span>
+                      <span className="opinion-counts">{sides.map((side, i) => counts[i] > 0 &&
+                        <span key={side} data-side={i}><b>{counts[i]}</b> {side}</span>)}</span>
+                    </span>)}</span>
                 </summary>
-                <ul>{opinions.map(opinion => <li key={opinion.author}>
+                <ul>{opinions.map(opinion => <li key={opinion.horizon + ":" + opinion.author.toLowerCase()}>
                   <div className="opinion-meta">
                     <strong>{opinion.displayName}</strong>
                     <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>

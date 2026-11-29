@@ -22,7 +22,7 @@ const timestamp = (value) =>
   new Date(value).toISOString().replace('.000Z', 'Z') === value.replace('.000Z', 'Z');
 
 export function prepareOpinions(report) {
-  if (!report || !Array.isArray(report.opinions) || report.opinions.length > 400 ||
+  if (!report || !Array.isArray(report.opinions) || report.opinions.length > 1000 ||
       (report.opinions.length ? !timestamp(report.asOf) : report.asOf !== null)) {
     throw new Error('Invalid opinions snapshot');
   }
@@ -38,10 +38,10 @@ export function prepareOpinions(report) {
         !new RegExp('^https://x\\.com/' + row.author + '/status/[0-9]{5,25}$', 'i').test(row.url) || !archiveLink(row)) {
       throw new Error('Invalid opinion or evidence');
     }
-    const key = [row.scope, row.subject, row.author.toLowerCase()].join(':');
+    const key = [row.scope, row.subject, row.horizon, row.author.toLowerCase()].join(':');
     const previous = latest.get(key);
     if (previous && Date.parse(previous.postedAt) === Date.parse(row.postedAt)) {
-      if (previous.horizon !== row.horizon || previous.direction !== row.direction || previous.url !== row.url || previous.archive !== row.archive || previous.summary !== row.summary)
+      if (previous.direction !== row.direction || previous.url !== row.url || previous.archive !== row.archive || previous.summary !== row.summary)
         throw new Error('Conflicting opinions at the same timestamp');
       continue;
     }
@@ -55,8 +55,22 @@ export function prepareOpinions(report) {
     group.counts[directions.indexOf(row.direction)]++;
     group.opinions.push({ ...row, displayName: authorNames.get(row.author.toLowerCase()) });
   }
-  for (const group of groups.values()) group.opinions.sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
+  for (const group of groups.values()) {
+    group.opinions.sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
+    group.byHorizon = horizons.flatMap(horizon => {
+      const votes = group.opinions.filter(opinion => opinion.horizon === horizon);
+      if (!votes.length) return [];
+      const counts = directions.map(direction => votes.filter(opinion => opinion.direction === direction).length);
+      const [bull, bear] = counts;
+      const consensus = horizon === '未注明' || votes.length < 3 ? null
+        : bull * 2 > votes.length ? '偏多'
+        : bear * 2 > votes.length ? '偏空'
+        : bull && bear ? '多空分歧' : null;
+      return [{ horizon, counts, consensus }];
+    });
+  }
+  const authors = group => new Set(group.opinions.map(row => row.author.toLowerCase())).size;
   return { asOf: report.asOf, groups: [...groups.values()].sort((a, b) =>
-    scopes.indexOf(a.scope) - scopes.indexOf(b.scope) || b.opinions.length - a.opinions.length ||
+    scopes.indexOf(a.scope) - scopes.indexOf(b.scope) || authors(b) - authors(a) ||
     a.subject.localeCompare(b.subject, 'zh-CN')) };
 }

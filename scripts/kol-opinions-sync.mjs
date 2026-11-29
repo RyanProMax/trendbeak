@@ -41,7 +41,7 @@ if (mode !== '--write' || !rows.length) {
   // Encode text as SQLite hex literals so input cannot change the SQL structure.
   const sqlText = value => `CAST(X'${Buffer.from(value).toString('hex')}' AS TEXT)`;
   const sql = rows.map(row => {
-    const values = [sqlText(row.scope), sqlText(row.subject), sqlText(row.author), Date.parse(row.postedAt), sqlText(JSON.stringify(row))];
+    const values = [sqlText(row.scope), sqlText(row.subject), sqlText(row.horizon), sqlText(row.author), Date.parse(row.postedAt), sqlText(JSON.stringify(row))];
     let i = 0;
     return opinionUpsert.replaceAll('?', () => values[i++]) + ';';
   }).join('\n');

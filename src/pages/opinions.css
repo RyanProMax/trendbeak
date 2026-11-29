@@ -24,7 +24,7 @@
 }
 .opinion-group summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(46px, 8vw, 104px) auto 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) 12px;
   gap: 14px;
   align-items: center;
   min-height: 50px;
@@ -50,21 +50,16 @@
   .opinion-group summary:hover .opinion-symbol { color: var(--accent); }
 }
 .opinion-symbol { min-width: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
-.opinion-bar { display: flex; gap: 2px; height: 7px; overflow: hidden; border-radius: 99px; }
-.opinion-bar i { min-width: 0; background: color-mix(in srgb, currentColor 72%, var(--page)); }
-.opinion-counts {
-  display: grid;
-  grid-template-columns: 2em 2em 3em;
-  align-items: baseline;
-  gap: 9px;
-  font-size: 12px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
+.opinion-horizons { display: grid; justify-items: end; gap: 5px; min-width: 0; }
+.opinion-horizon { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 9px; }
+.opinion-consensus { color: var(--muted); white-space: nowrap; font-size: 12px; }
+.opinion-consensus[data-direction="true"] { font-weight: 650; }
+.opinion-counts { display:flex; flex-wrap:wrap; gap:2px 7px; font-size:12px; font-variant-numeric:tabular-nums; }
+.opinion-counts > span { white-space:nowrap; }
 .opinion-counts b { font-weight: 650; }
 .home-opinions [data-side="0"] { color: var(--green); }
 .home-opinions [data-side="1"] { color: var(--red); }
-.home-opinions [data-side="2"], .home-opinions [data-zero="true"] { color: var(--muted); }
+.home-opinions [data-side="2"] { color: var(--muted); }
 .opinion-group ul { margin: 0 0 8px; padding: 0 14px; list-style: none; background: var(--surface); border-radius: 8px; }
 .opinion-group li { padding-block: 12px; overflow-wrap: anywhere; }
 .opinion-group li + li { padding-top: 16px; }
@@ -75,9 +70,9 @@
 .opinion-links a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 760px) {
   .opinions-grid { grid-template-columns: minmax(0, 1fr); }
-  .opinion-group summary { grid-template-columns: minmax(0, 1fr) clamp(36px, 14vw, 104px) auto 10px; gap: 9px; }
+  .opinion-group summary { grid-template-columns: minmax(68px, 1fr) minmax(0, max-content) 10px; gap: 9px; }
 }
 @media (max-width: 350px) {
-  .opinion-group summary { grid-template-columns: minmax(0, 1fr) 32px auto 8px; gap: 7px; }
+  .opinion-group summary { grid-template-columns: minmax(60px, 1fr) minmax(0, max-content) 8px; gap: 7px; }
   .opinion-counts { gap: 6px; }
 }

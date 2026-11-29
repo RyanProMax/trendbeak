@@ -8,6 +8,7 @@ const now=Date.parse('2026-11-30T05:00:00Z');
 const token='a'.repeat(43);
 function dbFixture() {
   const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('../migrations/0004_kol_opinions.sql',import.meta.url),'utf8'));
+  sql.exec(readFileSync(new URL('../migrations/0006_opinion_horizons.sql',import.meta.url),'utf8'));
   return {prepare(query){return {bind(...args){const stmt=sql.prepare(query);
     return {run(){return {meta:{changes:stmt.run(...args).changes}}},all(){return {results:stmt.all(...args)}}};
   }}},async batch(stmts){return stmts.map(s=>s.run());},count(){return sql.prepare('SELECT count(*) AS n FROM kol_opinion_latest').get().n;}};
@@ -55,4 +56,23 @@ test('reject an entire batch with a forged source, changed timestamp, unknown to
   ]) assert.equal((await submitOpinions(request([opinion(),invalid]),db,token,now)).status,400);
   assert.equal((await submitOpinions(request([opinion(1,{summary:'a'.repeat(22_000)})]),db,token,now)).status,413);
   assert.equal(db.count(),0);
+});
+
+test('migration retains stored opinions and ingestion keeps the same author in distinct horizons',async()=>{
+  const sql=new DatabaseSync(':memory:');
+  try {
+    sql.exec(readFileSync(new URL('../migrations/0004_kol_opinions.sql',import.meta.url),'utf8'));
+    const stored=opinion(2);
+    sql.prepare('INSERT INTO kol_opinion_latest VALUES (?, ?, ?, ?, ?)').run(stored.scope,stored.subject,stored.author,Date.parse(stored.postedAt),JSON.stringify(stored));
+    sql.exec(readFileSync(new URL('../migrations/0006_opinion_horizons.sql',import.meta.url),'utf8'));
+    assert.equal(sql.prepare('SELECT horizon,row_json FROM kol_opinion_latest').get().row_json,JSON.stringify(stored));
+    assert.equal(sql.prepare('SELECT horizon FROM kol_opinion_latest').get().horizon,'短期');
+  } finally {sql.close();}
+  const db=dbFixture(),short=opinion(1),long=opinion(1,{horizon:'长期',direction:'空'});
+  assert.equal((await (await submitOpinions(request([short,long]),db,token,now)).json()).updated,2);
+  assert.equal((await (await submitOpinions(request([opinion(2,{direction:'空'})]),db,token,now)).json()).updated,0);
+  const {data}=await (await publicOpinions(db,now)).json();
+  const group=data.groups.find(g=>g.subject==='纳指');
+  assert.equal(group.opinions.filter(o=>o.author==='cc235169').length,2);
+  assert.deepEqual(group.byHorizon.find(x=>x.horizon==='长期'),{horizon:'长期',counts:[0,1,0],consensus:null});
 });
