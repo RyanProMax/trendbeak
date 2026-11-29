@@ -57,6 +57,19 @@ export function prepareOpinions(report) {
   }
   for (const group of groups.values()) {
     group.opinions.sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));
+    // One current stance per author. Simultaneous opposing statements do not cast a vote.
+    const authorVotes = new Map();
+    for (const opinion of group.opinions) {
+      const author = opinion.author.toLowerCase();
+      const at = Date.parse(opinion.postedAt);
+      const vote = authorVotes.get(author);
+      if (!vote) authorVotes.set(author, { at, direction: opinion.direction });
+      else if (vote.at === at && vote.direction !== opinion.direction) vote.direction = null;
+    }
+    group.latestAuthorCounts = [0, 0, 0];
+    for (const { direction } of authorVotes.values()) {
+      if (direction !== null) group.latestAuthorCounts[directions.indexOf(direction)]++;
+    }
     group.byHorizon = horizons.flatMap(horizon => {
       const votes = group.opinions.filter(opinion => opinion.horizon === horizon);
       if (!votes.length) return [];

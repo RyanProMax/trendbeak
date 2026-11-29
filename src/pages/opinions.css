@@ -36,6 +36,8 @@
 .opinion-group summary::-webkit-details-marker { display: none; }
 .opinion-group summary::after {
   content: "";
+  grid-column: 3;
+  grid-row: 1;
   width: 7px;
   height: 7px;
   justify-self: center;
@@ -50,15 +52,14 @@
   .opinion-group summary:hover .opinion-symbol { color: var(--accent); }
 }
 .opinion-symbol { min-width: 0; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
-.opinion-horizons { display: grid; justify-items: end; gap: 5px; min-width: 0; }
-.opinion-horizon { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 9px; }
-.opinion-consensus { color: var(--muted); white-space: nowrap; font-size: 12px; }
-.opinion-consensus[data-direction="true"] { font-weight: 650; }
+.opinion-distribution { display: grid; grid-template-columns: clamp(48px, 10vw, 96px) minmax(0, 108px); gap: 10px; align-items: center; }
+.opinion-bar { display: flex; gap: 2px; height: 6px; border-radius: 999px; overflow: hidden; }
+.opinion-bar > span { flex-basis: 0; background: currentColor; }
 .opinion-counts { display:flex; flex-wrap:wrap; gap:2px 7px; font-size:12px; font-variant-numeric:tabular-nums; }
 .opinion-counts > span { white-space:nowrap; }
 .opinion-counts b { font-weight: 650; }
-.home-opinions [data-side="0"] { color: var(--green); }
-.home-opinions [data-side="1"] { color: var(--red); }
+.home-opinions [data-side="0"] { color: var(--red); }
+.home-opinions [data-side="1"] { color: var(--green); }
 .home-opinions [data-side="2"] { color: var(--muted); }
 .opinion-group ul { margin: 0 0 8px; padding: 0 14px; list-style: none; background: var(--surface); border-radius: 8px; }
 .opinion-group li { padding-block: 12px; overflow-wrap: anywhere; }
@@ -74,5 +75,6 @@
 }
 @media (max-width: 350px) {
   .opinion-group summary { grid-template-columns: minmax(60px, 1fr) minmax(0, max-content) 8px; gap: 7px; }
-  .opinion-counts { gap: 6px; }
+  .opinion-distribution, .opinion-counts { gap: 5px; }
+  .opinion-distribution { grid-template-columns: 40px minmax(0, 102px); }
 }

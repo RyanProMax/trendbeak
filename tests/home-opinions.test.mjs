@@ -18,10 +18,13 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.equal(home.querySelectorAll('.opinion-group').length,expected.groups.length);
   const disclosureRows = [...home.querySelectorAll('details.opinion-group')];
   assert.ok(disclosureRows.every(row => !row.open && row.firstElementChild.tagName === 'SUMMARY'));
-  assert.equal(home.querySelector('.opinion-bar'),null);
-  assert.deepEqual(disclosureRows.map(row => [...row.querySelectorAll('.opinion-horizon')].map(bucket =>
-    [...bucket.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent)))),
-    expected.groups.map(g => g.byHorizon.map(bucket => bucket.counts.filter(count => count > 0))));
+  assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, expected.groups.filter(g => g.latestAuthorCounts.some(Boolean)).length);
+  assert.deepEqual(disclosureRows.map(row => [...row.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent))),
+    expected.groups.map(g => g.latestAuthorCounts.filter(count => count > 0)));
+  assert.deepEqual(disclosureRows.map(row => [...row.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow))),
+    expected.groups.map(g => g.latestAuthorCounts.filter(count => count > 0)));
+  assert.ok(disclosureRows.every(row => !/短期|中期|长期|未注明/.test(row.querySelector('summary').textContent)));
+  assert.ok([...home.querySelectorAll('.opinion-meta')].every(meta => meta.childElementCount === 3));
   assert.equal(doc.querySelector('body > footer.site-disclaimer')?.textContent, '仅供学习用途，不作商业行为。');
   const links = [...home.querySelectorAll('a[href^="https://x.com/"]')].map(a=>a.getAttribute('href'));
   assert.deepEqual(links,expected.groups.flatMap(g=>g.opinions.map(o=>o.url)));

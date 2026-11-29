@@ -42,3 +42,13 @@ test('direction needs three authors and an absolute majority within one known ho
   assert.deepEqual(calc([a,b,c,vote('iiiInvest','空','长期'),vote('IIIINVEST','中性','短期','2026-11-29T03:00:00Z')]),[
     {horizon:'短期',counts:[1,0,2],consensus:null},{horizon:'长期',counts:[0,1,0],consensus:null}]);
 });
+
+test('each author casts one latest vote per subject across horizons, with no vote for simultaneous conflict', () => {
+  const older = { ...row, direction: '多' };
+  const recent = { ...row, author: 'IIIINVEST', horizon: '长期', direction: '空', postedAt: '2026-11-29T08:00:00Z' };
+  const neutral = { ...row, author: 'cc235169', url: 'https://x.com/cc235169/status/12345', direction: '中性' };
+  const latestCounts = opinions => prepareOpinions({asOf, opinions}).groups[0].latestAuthorCounts;
+  assert.deepEqual(latestCounts([older, recent, neutral]), [0, 1, 1]);
+  assert.deepEqual(latestCounts([older, recent, neutral, { ...recent, horizon: '中期' }]), [0, 1, 1]);
+  assert.deepEqual(latestCounts([older, recent, neutral, { ...recent, horizon: '中期', direction: '多' }]), [0, 0, 1]);
+});
