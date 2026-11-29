@@ -1,7 +1,5 @@
-import ValuationMap from './ValuationMap';
-import CollapsiblePanel from './CollapsiblePanel';
+import ValuationPanel from './ValuationPanel';
 import { useEffect, useRef, useState } from 'react';
-import './market-overview.css';
 import { validChinaOverview, valuationRowsForDate, type IndexValuation } from '../lib/china-overview';
 export type { IndexValuation } from '../lib/china-overview';
 
@@ -39,7 +37,5 @@ export default function IndexValuations({ rows: availableRows, date }: { rows: I
   const exactRows=availableRows.map(row=>{if(row.date===date)return row;const candidate=historical.find(candidate=>candidate.code===row.code);return candidate?{...candidate,name:row.name,code:row.code}:row;});
   const rows = date ? valuationRowsForDate(exactRows, date) : exactRows;
   const status=!needsHistory?'':!result?'正在读取估值数据':result.error?'估值数据暂不可用':!exactRows.some(row=>row.date===date)?'该日期暂无估值数据':'';
-  return <CollapsiblePanel panelKey="valuations" title="指数估值" className="index-valuations">
-    <ValuationMap rows={rows} date={date ?? (rows.every(row=>row.date===rows[0]?.date) ? rows[0]?.date : undefined)} status={status} />
-  </CollapsiblePanel>;
+  return <ValuationPanel title="指数估值" rows={rows} date={date ?? (rows.every(row=>row.date===rows[0]?.date) ? rows[0]?.date : undefined)} status={status} />;
 }

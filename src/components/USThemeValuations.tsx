@@ -1,8 +1,6 @@
-import ValuationMap from './ValuationMap';
+import ValuationPanel from './ValuationPanel';
 import { useEffect, useRef, useState } from 'react';
-import CollapsiblePanel from './CollapsiblePanel';
 import { US_VALUATION_THEMES, heldUSThemeSource, validUSThemeValuation, type USThemeValuation } from '../lib/us-theme-valuations';
-import './market-overview.css';
 
 type Result = { date: string; rows: USThemeValuation[]; error: boolean; expires: number };
 const allowedCodes = new Set<string>(US_VALUATION_THEMES.filter(([code,,,group]) =>
@@ -39,7 +37,5 @@ export default function USThemeValuations({ date }: { date: string }) {
   const result = cache.current.get(date) ?? (loaded?.date === date ? loaded : null);
   const visibleRows = result?.rows.filter(row => allowedCodes.has(row.code)) ?? [];
   const status = !result ? '正在读取估值数据' : result.error ? '估值数据暂不可用' : '';
-  return <CollapsiblePanel panelKey="us-valuations" title="指数与主题估值" className="index-valuations us-theme-valuations">
-    <ValuationMap rows={visibleRows} date={date} status={status} />
-  </CollapsiblePanel>;
+  return <ValuationPanel title="指数与主题估值" rows={visibleRows} date={date} status={status} />;
 }

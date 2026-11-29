@@ -49,7 +49,7 @@
 #main-content .trend-heading-readout i { width:12px;flex:none;align-self:center; }
 @media(max-width:760px){
  #main-content .signals-heading { grid-template-columns:minmax(0,1fr);row-gap:5px; }
- .trend-heading-readout { grid-column:1;grid-row:2;justify-self:center;max-width:100%; }
+ .trend-heading-readout { grid-column:1;grid-row:2;justify-self:start;max-width:100%; }
  #main-content .trend-heading-readout .chart-readout { gap:16px;font-size:12px; }
  #main-content .trend-heading-readout .readout-value { font-size:18px; }
  #main-content .trend-heading-readout .readout-item { gap:5px; }
@@ -87,10 +87,5 @@
    empty readout during a cold switch. Each datum has one stable mobile row. */
 @media(max-width:760px){
  .trend-heading-readout{min-height:59px}
- #main-content .trend-heading-readout .chart-readout{height:59px;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:1px}
-}
-
-@media(max-width:760px){
- #main-content[data-market="CN"] .market-signals .trend-heading-readout { justify-self:start; }
- #main-content[data-market="CN"] .market-signals .chart-readout { align-items:flex-start; }
+ #main-content .trend-heading-readout .chart-readout{height:59px;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:flex-start;gap:1px}
 }
