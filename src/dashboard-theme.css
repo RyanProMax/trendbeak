@@ -64,8 +64,18 @@
 }
 body { background: var(--page); color: var(--ink); }
 ::selection { background: var(--selection); color: var(--ink); }
-#main-content, .topbar-inner { width: calc(100% - 60px); }
+#main-content, .topbar-inner, .site-disclaimer { width: calc(100% - 60px); }
 #main-content { max-width: 1060px; margin: 42px auto 64px; }
+.site-disclaimer {
+  max-width: 1060px;
+  margin-inline: auto;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 calc(24px + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
 #main-content h1, #main-content h2, #main-content h3 { color: var(--ink); }
 #main-content .annual-calendar { border: 0; margin-top: 34px; padding: 0; }
 #main-content .calendar-heading { margin-bottom: 26px; }
@@ -174,7 +184,7 @@ body { background: var(--page); color: var(--ink); }
   #main-content { margin-left: 30px; margin-right: 30px; }
 }
 @media(max-width:760px) {
-  #main-content, .topbar-inner { width: calc(100% - 44px); }
+  #main-content, .topbar-inner, .site-disclaimer { width: calc(100% - 44px); }
   .market-switch { width: 140px; height: 34px; }
   .market-switch input::-webkit-slider-thumb { width: 66px; height: 28px; margin-top: 2px; }
   #main-content { margin: 26px 22px 42px; }

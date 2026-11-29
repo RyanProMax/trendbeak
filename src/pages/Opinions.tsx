@@ -34,15 +34,17 @@ export default function Opinions(initial: OpinionReport) {
   return <div id="opinions" className="home-opinions">
     <CollapsiblePanel panelKey="opinions" title="博主观点" readout={readout}>
         {!groups.length ? <p className="opinions-empty">暂无观点</p> :
-          <>{['大盘', '板块'].map(scope => {
+          <div className="opinions-grid">{['大盘', '板块'].map(scope => {
             const current = groups.filter(group => group.scope === scope);
             return current.length ? <section key={scope} aria-label={scope} className="opinions-scope">
               <h3>{scope}</h3>
               {current.map(({ subject, counts, opinions }) => <details key={subject} className="opinion-group">
                 <summary>
-                  <span className="opinion-symbol"><strong>{subject}</strong></span>
+                  <strong className="opinion-symbol">{subject}</strong>
+                  <span className="opinion-bar" aria-hidden="true">{counts.map((count, i) => count > 0 &&
+                    <i key={sides[i]} data-side={i} style={{flex: count}}/>)}</span>
                   <span className="opinion-counts">{sides.map((side, i) =>
-                    <span key={side} data-side={i}>{side} <b>{counts[i]}</b></span>)}</span>
+                    <span key={side} data-side={i} data-zero={counts[i] === 0}>{side} <b>{counts[i]}</b></span>)}</span>
                 </summary>
                 <ul>{opinions.map(opinion => <li key={opinion.author}>
                   <div className="opinion-meta">
@@ -50,14 +52,16 @@ export default function Opinions(initial: OpinionReport) {
                     <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
                     {opinion.horizon !== '未注明' && <span>{opinion.horizon}</span>}
                     <time dateTime={opinion.postedAt}>{date.format(new Date(opinion.postedAt))}</time>
+                  </div>
+                  <p>{opinion.summary}</p>
+                  <div className="opinion-links">
                     <a href={opinion.url}>原帖<span className="sr-only"> {opinion.displayName}</span></a>
                     {opinion.archive && <a href={opinion.archive}>公开存档</a>}
                   </div>
-                  <p>{opinion.summary}</p>
                 </li>)}</ul>
               </details>)}
             </section> : null;
-          })}</>}
+          })}</div>}
     </CollapsiblePanel>
   </div>;
 }
