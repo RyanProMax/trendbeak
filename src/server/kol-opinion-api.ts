@@ -10,7 +10,9 @@ const subjects = {
 };
 type Opinion = {scope:string;subject:string;author:string;direction:string;summary:string;horizon:string;postedAt:string;url:string};
 const fields = ['scope','subject','author','direction','summary','horizon','postedAt','url'] as const;
-const maxBytes = 20_000, maxBatch = 24;
+export const maxOpinionBatchBytes = 20_000;
+const maxBatch = 24;
+export const opinionUpsert='INSERT INTO kol_opinion_latest (scope,subject,author,posted_ms,row_json) VALUES (?,?,?,?,?) ON CONFLICT (scope,subject,author) DO UPDATE SET posted_ms=excluded.posted_ms,row_json=excluded.row_json WHERE excluded.posted_ms>kol_opinion_latest.posted_ms';
 const writeHeaders = {'Cache-Control':'no-store'};
 const json = (data:unknown,status=200) => Response.json(data,{status,headers:writeHeaders});
 
@@ -23,19 +25,19 @@ async function authorized(value: string | null, secret: string | undefined) {
   return diff===0;
 }
 async function readBody(request:Request) {
-  if(Number(request.headers.get('content-length'))>maxBytes) throw new RangeError();
+  if(Number(request.headers.get('content-length'))>maxOpinionBatchBytes) throw new RangeError();
   const reader=request.body?.getReader(); if(!reader) throw new TypeError();
   let n=0, text='';
   const decoder=new TextDecoder('utf-8',{fatal:true});
   for (;;) {
     const {done,value}=await reader.read(); if(done) break;
     n+=value.length;
-    if(n>maxBytes) { await reader.cancel(); throw new RangeError(); }
+    if(n>maxOpinionBatchBytes) { await reader.cancel(); throw new RangeError(); }
     text+=decoder.decode(value,{stream:true});
   }
   return JSON.parse(text+decoder.decode());
 }
-function normalized(input:unknown, now:number) {
+export function normalizeOpinionRows(input:unknown, now:number) {
   if (!Array.isArray(input) || input.length>maxBatch) throw new TypeError();
   const newest = new Map<string,Opinion>();
   for(const row of input) {
@@ -66,12 +68,11 @@ export async function submitOpinions(request:Request, db?:D1Database, secret?:st
     const body=await readBody(request);
     if(!body || body.version!==1 || Object.keys(body).some(k=>!['version','dryRun','opinions'].includes(k)) ||
        typeof body.dryRun!=='boolean') throw new TypeError();
-    dryRun=body.dryRun; rows=normalized(body.opinions,now);
+    dryRun=body.dryRun; rows=normalizeOpinionRows(body.opinions,now);
   } catch(error) { return json({error:error instanceof RangeError?'payload_too_large':'invalid_batch'},error instanceof RangeError?413:400); }
   if(dryRun || !rows.length) return json({accepted:rows.length,updated:0,dryRun});
-  const statement='INSERT INTO kol_opinion_latest (scope,subject,author,posted_ms,row_json) VALUES (?,?,?,?,?) ON CONFLICT (scope,subject,author) DO UPDATE SET posted_ms=excluded.posted_ms,row_json=excluded.row_json WHERE excluded.posted_ms>kol_opinion_latest.posted_ms';
   try {
-    const results=await db.batch(rows.map(row=>db.prepare(statement).bind(row.scope,row.subject,row.author,Date.parse(row.postedAt),JSON.stringify(row))));
+    const results=await db.batch(rows.map(row=>db.prepare(opinionUpsert).bind(row.scope,row.subject,row.author,Date.parse(row.postedAt),JSON.stringify(row))));
     return json({accepted:rows.length,updated:results.reduce((sum,row)=>sum+(row.meta.changes??0),0),dryRun});
   } catch { return json({error:'store_unavailable'},503); }
 }
