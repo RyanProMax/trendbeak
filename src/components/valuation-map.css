@@ -1,22 +1,18 @@
 .valuation-map { width:100%; margin:12px 0 4px; color:var(--ink); }
 .valuation-map-axis { display:block; margin-inline-start:44px; color:var(--muted); font-size:12px; }
-.valuation-map-plot { width:100%; height:clamp(306px,40vw,394px); }
+.valuation-map-plot { position:relative; width:100%; height:clamp(306px,40vw,394px); }
 .valuation-map-plot svg { overflow:visible; }
 .valuation-map-plot:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 
+.valuation-markers { position:absolute; inset:0; }
+.valuation-markers[data-hovering] { cursor:pointer; }
+.valuation-marker { position:absolute; pointer-events:none; }
+.valuation-marker[data-hovered] { z-index:1; }
+.valuation-marker-visual { position:absolute; inset:0; pointer-events:none; }
+.valuation-marker-visual img,.valuation-marker-visual span { position:absolute; }
+.valuation-marker-visual span { font-weight:500; line-height:1.1; white-space:nowrap; text-shadow:1px 0 var(--surface-raised),-1px 0 var(--surface-raised),0 1px var(--surface-raised),0 -1px var(--surface-raised); }
+
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  /* ECharts draws 2×2 images centered at (0, 0) before positioning each marker. */
-  .valuation-map-plot svg image {
-    transition-property:x,y,width,height;
-    transition-duration:140ms;
-    transition-timing-function:cubic-bezier(.23,1,.32,1);
-  }
-  .valuation-map-plot svg image:hover {
-    x:-1.16px;
-    y:-1.16px;
-    width:2.32px;
-    height:2.32px;
-    transition-duration:220ms;
-    transition-timing-function:cubic-bezier(.2,.85,.3,1.34);
-  }
+  .valuation-marker-visual { transition:transform 140ms cubic-bezier(.23,1,.32,1); }
+  .valuation-marker[data-hovered] .valuation-marker-visual { transform:scale(1.16); transition:transform 220ms cubic-bezier(.2,.85,.3,1.34); }
 }

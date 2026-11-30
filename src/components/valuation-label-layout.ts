@@ -8,7 +8,7 @@ function distanceToBox(x:number,y:number,box:LabelBox) {
   return Math.hypot(Math.max(box.x-x,x-box.x-box.width,0),Math.max(box.y-y,y-box.y-box.height,0));
 }
 
-/** Place only labels: ECharts owns every marker coordinate and draws the text. */
+/** Place only labels: ECharts owns every marker coordinate. */
 export function placeValuationLabels(anchors:LabelAnchor[],bounds:LabelBox,radius:number,lineHeight:number) {
   const iconBounds = anchors.map(({x,y})=>({x:x-radius,y:y-radius,width:2*radius,height:2*radius}));
   const offsets = [[1,0],[0,-1],[0,1],[-1,0],[1,-1],[1,1],[-1,-1],[-1,1]];
