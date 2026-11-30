@@ -3,3 +3,20 @@
 .valuation-map-plot { width:100%; height:clamp(306px,40vw,394px); }
 .valuation-map-plot svg { overflow:visible; }
 .valuation-map-plot:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  /* ECharts draws 2×2 images centered at (0, 0) before positioning each marker. */
+  .valuation-map-plot svg image {
+    transition-property:x,y,width,height;
+    transition-duration:140ms;
+    transition-timing-function:cubic-bezier(.23,1,.32,1);
+  }
+  .valuation-map-plot svg image:hover {
+    x:-1.16px;
+    y:-1.16px;
+    width:2.32px;
+    height:2.32px;
+    transition-duration:220ms;
+    transition-timing-function:cubic-bezier(.2,.85,.3,1.34);
+  }
+}
