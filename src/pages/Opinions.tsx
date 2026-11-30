@@ -70,7 +70,7 @@ export default function Opinions(initial: OpinionReport) {
   const lanes = sides.map(side => authors.filter(author => author.vote === side));
   const counts = lanes.map(lane => lane.length);
   const mixed = authors.filter(author => author.vote === null);
-  const laneName = ['多头', '空头', '中性'];
+  const laneName = ['多头', '空头'];
   return <div id="opinions" className="home-opinions">
     {!authors.length ? <><h2 className="opinions-heading">博主观点</h2><p className="opinions-empty">暂无观点</p></> :
       <CollapsiblePanel panelKey="opinions" title="博主观点" readout={<>

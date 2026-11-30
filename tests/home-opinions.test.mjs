@@ -30,7 +30,7 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, 1);
   assert.equal(summary.querySelector('.opinion-author'), null);
   const counts = sides.map(side => authors.filter(author=>author.vote === side).length);
-  assert.deepEqual(counts, [3, 1, 0]);
+  assert.deepEqual(counts, [3, 1]);
   assert.deepEqual([...summary.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent)), counts);
   assert.deepEqual([...summary.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow)), counts.filter(Boolean));
   assert.ok(!/短期|中期|长期|未注明/.test(summary.textContent));
@@ -70,6 +70,7 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.deepEqual([...home.querySelectorAll('.opinion-timeline time')].map(time=>time.dateTime), rows.map(row => row.postedAt));
   assert.deepEqual([...home.querySelectorAll('.opinion-meta > span')].map(side=>side.textContent), rows.map(row => row.direction));
   assert.ok(!home.textContent.includes('公开存档'));
+  assert.ok(!home.textContent.includes('中性'));
   assert.deepEqual([...home.querySelectorAll('.opinion-author > span:last-child')].map(name => name.textContent), displayed.map(author => author.name));
   assert.deepEqual([...home.querySelectorAll('.opinion-meta strong')].map(name => name.textContent), rows.map(row => row.subject));
   assert.ok(!home.textContent.includes('@ArtofSpecuycky'));
@@ -97,14 +98,14 @@ test('one vote per normalized author from the newest opinion across all topics, 
     {scope:'大盘',subject:'纳指',opinions:[old,current]},
     {scope:'板块',subject:'半导体',opinions:[opinion('iiiinvest','多','27'),opinion('iiiinvest','空','28')]},
     {scope:'板块',subject:'存储',opinions:[current,conflict,current]},
-    {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','空','28'),opinion('neutral','中性','26')]},
+    {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','空','28'),opinion('neutral','中性','26'),opinion('agree','中性','30')]},
     {scope:'大盘',subject:'恒生',opinions:[opinion('ALEABITOREDDIT','多','27'),opinion('agree','多','26'),opinion('mixed','空','25')]},
     {scope:'板块',subject:'红利',opinions:[opinion('agree','多','26'),opinion('mixed','多','25'),opinion('aleabitoreddit','中性','28')]},
 
   ]);
   assert.deepEqual(Object.fromEntries(authors.map(a=>[a.id,a.vote])),
-    {iiiinvest:null,aleabitoreddit:'空',agree:'多',neutral:'中性',mixed:null});
+    {iiiinvest:null,aleabitoreddit:'空',agree:'多',mixed:null});
   assert.deepEqual(authors[0].topics.map(topic=>[topic.subject,topic.stances.map(row=>row.direction)]),[
-    ['纳指',['多']],['存储',['多','空']],['半导体',['空']],['AI 科技',['中性']],
+    ['纳指',['多']],['存储',['多','空']],['半导体',['空']],
   ]);
 });
