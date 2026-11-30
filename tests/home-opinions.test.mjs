@@ -17,14 +17,20 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.ok(home);
   assert.deepEqual(JSON.parse(doc.querySelector('#trendbeak-data').textContent).opinions,expected);
   const authors = opinionsByAuthor(expected.groups);
-  const disclosure = home.querySelector('details.opinion-group');
-  assert.equal(home.querySelectorAll('details').length, 1);
-  assert.ok(!disclosure.open && disclosure.firstElementChild.tagName === 'SUMMARY');
-  const summary = disclosure.firstElementChild;
+  const disclosure = home.querySelector('section[data-panel="opinions"]');
+  const summary = disclosure.querySelector('.panel-heading');
+  const toggle = summary.querySelector('h2 > button');
+  const panel = disclosure.querySelector('.panel-body');
+  assert.equal(toggle.textContent, '博主观点');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(toggle.getAttribute('aria-controls'), panel.id);
+  assert.equal(toggle.lastElementChild.tagName, 'svg');
+  assert.equal(panel.getAttribute('data-collapsed'), 'false');
+  assert.ok(!panel.hasAttribute('inert'));
   assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, 1);
   assert.equal(summary.querySelector('.opinion-author'), null);
   const counts = sides.map(side => authors.filter(author=>author.vote === side).length);
-  assert.deepEqual(counts, [3, 0, 0]);
+  assert.deepEqual(counts, [3, 1, 0]);
   assert.deepEqual([...summary.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent)), counts);
   assert.deepEqual([...summary.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow)), counts.filter(Boolean));
   assert.ok(!/短期|中期|长期|未注明/.test(summary.textContent));
@@ -35,7 +41,8 @@ test('homepage provides the complete prepared opinion snapshot without loading a
       authors.filter(author=>author.vote === side).map(author=>author.name)
     );
   }
-  assert.equal(disclosure.querySelector('[data-lane="mixed"] .opinion-person .opinion-author > span:last-child').textContent, 'Art of Speculation');
+  assert.equal(disclosure.querySelector('[data-lane="1"] .opinion-person .opinion-author > span:last-child').textContent, 'Art of Speculation');
+  assert.equal(disclosure.querySelector('[data-lane="mixed"]'), null);
   assert.ok(disclosure.querySelector('img[src="/opinion-avatars/aleabitoreddit-profile.jpg"]'));
 
   for (const person of disclosure.querySelectorAll('.opinion-person')) {
@@ -92,7 +99,7 @@ test('one vote per normalized author from the newest opinion across all topics, 
     {scope:'板块',subject:'存储',opinions:[current,conflict,current]},
     {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','空','28'),opinion('neutral','中性','26')]},
     {scope:'大盘',subject:'恒生',opinions:[opinion('ALEABITOREDDIT','多','27'),opinion('agree','多','26'),opinion('mixed','空','25')]},
-    {scope:'板块',subject:'红利',opinions:[opinion('agree','多','26'),opinion('mixed','多','25')]},
+    {scope:'板块',subject:'红利',opinions:[opinion('agree','多','26'),opinion('mixed','多','25'),opinion('aleabitoreddit','中性','28')]},
 
   ]);
   assert.deepEqual(Object.fromEntries(authors.map(a=>[a.id,a.vote])),

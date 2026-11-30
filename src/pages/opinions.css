@@ -1,37 +1,13 @@
-.home-opinions { margin-bottom: 40px; scroll-margin-top: 100px; }
+.home-opinions { scroll-margin-top: 100px; }
 #main-content .opinions-heading { margin: 0; font-size: 16px; font-weight: 600; }
 .opinions-empty { padding-block: 24px; color: var(--muted); }
-.opinion-group summary {
+#main-content .home-opinions .panel-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content 12px;
-  gap: 10px 14px;
-  align-items: center;
-  min-height: 50px;
-  padding-block: 8px 14px;
-  list-style: none;
-  -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
-  border-radius: 4px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 4px 12px;
 }
-.opinion-group summary::-webkit-details-marker { display: none; }
-.opinion-group summary::after {
-  content: "";
-  grid-column: 3;
-  grid-row: 1;
-  width: 7px;
-  height: 7px;
-  justify-self: center;
-  border-bottom: 1px solid;
-  border-right: 1px solid;
-  transform: translateY(-2px) rotate(45deg);
-  color: var(--muted);
-}
-.opinion-group[open] summary::after { transform: translateY(2px) rotate(225deg); }
-.opinion-group summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-@media (hover: hover) {
-  .opinion-group summary:hover .opinions-heading { color: var(--accent); }
-}
-.opinion-lanes { display: grid; gap: 22px; padding-top: 18px; }
+#main-content .home-opinions .panel-heading > .opinion-counts { font-size: 12px; }
+.opinion-lanes { display: grid; gap: 22px; }
 .opinion-lane { display: grid; gap: 20px; min-width: 0; }
 #main-content .opinion-lane-heading { display: none; margin: 0; font-size: 13px; line-height: 20px; font-weight: 650; }
 @media (min-width: 960px) {
@@ -120,7 +96,6 @@
 .opinion-source-tail { white-space: nowrap; }
 .opinion-source-icon { display: inline-block; margin-inline-start: 3px; vertical-align: -2px; color: var(--accent); }
 @media (max-width: 420px) {
-  .opinion-group summary { gap: 10px 9px; }
   .opinion-counts { gap: 2px 7px; }
   .opinion-meta { column-gap: 6px; }
 }

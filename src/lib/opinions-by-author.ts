@@ -33,7 +33,9 @@ export function opinionsByAuthor(groups: Group[]) {
     for (const topic of sorted) {
       if (topic.at === at) for (const {direction} of topic.stances) latest.add(direction);
     }
-    // Simultaneous opposing views remain visible but do not assign the author a direction.
-    return {id, name, vote: latest.size === 1 ? [...latest][0] : null, topics:sorted};
+    // Neutral views do not cancel a directional view at the same timestamp.
+    const bullish = latest.has('多'), bearish = latest.has('空');
+    const vote: Side | null = bullish && bearish ? null : bullish ? '多' : bearish ? '空' : latest.has('中性') ? '中性' : null;
+    return {id, name, vote, topics:sorted};
   });
 }

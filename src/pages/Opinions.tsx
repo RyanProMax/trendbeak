@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {ExternalLink} from 'lucide-react';
+import CollapsiblePanel from '../components/CollapsiblePanel';
 import {opinionsByAuthor, sides, type OpinionReport} from '../lib/opinions-by-author';
 export type { OpinionReport } from '../lib/opinions-by-author';
 
@@ -72,14 +73,12 @@ export default function Opinions(initial: OpinionReport) {
   const laneName = ['多头', '空头', '中性'];
   return <div id="opinions" className="home-opinions">
     {!authors.length ? <><h2 className="opinions-heading">博主观点</h2><p className="opinions-empty">暂无观点</p></> :
-      <details className="opinion-group">
-        <summary>
-          <span className="opinions-heading">博主观点</span>
+      <CollapsiblePanel panelKey="opinions" title="博主观点" readout={<>
           <span className="opinion-counts">{sides.map((side, i) =>
             <span key={side} data-side={i}><b>{counts[i]}</b> {side}</span>)}</span>
           {counts.some(Boolean) && <span className="opinion-bar" aria-hidden="true">{counts.map((count, i) => count > 0 &&
             <span key={i} data-side={i} style={{flexGrow: count}} />)}</span>}
-        </summary>
+      </>}>
         <div className="opinion-lanes">
           {sides.map((side, i) => lanes[i].length > 0 &&
             <section key={side} className="opinion-lane" data-lane={i} aria-label={laneName[i]}>
@@ -88,6 +87,6 @@ export default function Opinions(initial: OpinionReport) {
             </section>)}
           {mixed.length > 0 && <div className="opinion-lane" data-lane="mixed">{mixed.map(author => <OpinionAuthor key={author.id} {...author} />)}</div>}
         </div>
-      </details>}
+      </CollapsiblePanel>}
   </div>;
 }
