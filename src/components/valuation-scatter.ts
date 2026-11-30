@@ -1,4 +1,4 @@
-import { init, use, type ComposeOption } from 'echarts/core';
+import { format, init, use, type ComposeOption } from 'echarts/core';
 import { ScatterChart, type ScatterSeriesOption } from 'echarts/charts';
 import { GridComponent, MarkAreaComponent, TooltipComponent, type GridComponentOption, type MarkAreaComponentOption, type TooltipComponentOption } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
@@ -39,11 +39,11 @@ function option(host: HTMLElement, points: ValuationPoint[], c:ReturnType<typeof
     grid:{left:45,right:narrow ? 21 : 36,top:24,bottom:46},
     xAxis:{...axis,name:'市净率（PB）',nameLocation:'middle',nameGap:33,nameTextStyle:{color:c.muted,fontSize:12}},
     yAxis:axis,
-    tooltip:{trigger:'item',triggerOn:'none',renderMode:'richText',confine:true,padding:[8,12],backgroundColor:c.surface,borderColor:c.line,borderWidth:1,
-      textStyle:{color:c.ink,fontSize:12}, formatter:(params) => {
+    tooltip:{trigger:'item',triggerOn:'none',renderMode:'html',className:'valuation-tooltip',enterable:false,confine:true,transitionDuration:0,padding:[8,12],backgroundColor:c.surface,borderColor:c.line,borderWidth:1,
+      extraCssText:'z-index:2;',textStyle:{color:c.ink,fontSize:12,fontFamily:c.font}, formatter:(params) => {
         if (Array.isArray(params)) return '';
         const p = points[params.dataIndex];
-        return p ? `${p.name}\nPB ${p.pbLabel}\nPS ${p.psLabel}` : '';
+        return p ? [p.name, `PB ${p.pbLabel}`, `PS ${p.psLabel}`].map(format.encodeHTML).join('<br>') : '';
       }},
     series:[{
       type:'scatter',clip:false,symbol:'circle',symbolSize:narrow?22:28,

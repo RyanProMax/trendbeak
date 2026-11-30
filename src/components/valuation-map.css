@@ -1,10 +1,10 @@
 .valuation-map { width:100%; margin:12px 0 4px; color:var(--ink); }
 .valuation-map-axis { display:block; margin-inline-start:44px; color:var(--muted); font-size:12px; }
-.valuation-map-plot { position:relative; width:100%; height:clamp(306px,40vw,394px); }
+.valuation-map-plot { position:relative; isolation:isolate; width:100%; height:clamp(306px,40vw,394px); }
 .valuation-map-plot svg { overflow:visible; }
 .valuation-map-plot:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 
-.valuation-markers { position:absolute; inset:0; }
+.valuation-markers { position:absolute; inset:0; z-index:1; }
 .valuation-markers[data-hovering] { cursor:pointer; }
 .valuation-marker { position:absolute; pointer-events:none; }
 .valuation-marker[data-hovered] { z-index:1; }
