@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { prepareOpinions } from '../scripts/kol-opinions.mjs';
-import { opinionsByAuthor } from '../src/lib/opinions-by-author.ts';
+import { opinionsByAuthor, sides } from '../src/lib/opinions-by-author.ts';
 import worker from '../dist/_worker.js';
 
 test('homepage provides the complete prepared opinion snapshot without loading a second page or the old radar', async () => {
@@ -23,7 +23,8 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   const summary = disclosure.firstElementChild;
   assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, 1);
   assert.equal(summary.querySelector('.opinion-author'), null);
-  const counts = [0, 1, 2].map(i => authors.reduce((sum, author) => sum + author.counts[i], 0));
+  const counts = sides.map(side => authors.filter(author=>author.vote === side).length);
+  assert.deepEqual(counts, [3, 0, 0]);
   assert.deepEqual([...summary.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent)), counts);
   assert.deepEqual([...summary.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow)), counts.filter(Boolean));
   assert.ok(!/短期|中期|长期|未注明/.test(summary.textContent));
@@ -56,9 +57,9 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.equal((await worker.fetch(new Request(url+'/opinions'),undefined,context)).status,404);
 });
 
-test('one row per normalized author, one latest stance per topic, and conflicts do not count as neutral', () => {
+test('one vote per normalized author from the newest opinion across all topics, without suppressing details', () => {
   const opinion=(author, direction, day, horizon='短期') => ({
-    author, displayName:author.toLowerCase() === 'iiiinvest' ? '电鱼哥' : 'Serenity',
+    author, displayName:author.toLowerCase() === 'iiiinvest' ? '电鱼哥' : author.toLowerCase(),
     direction, summary:'内容', postedAt:`2026-11-${day}T01:00:00Z`,
     url:`https://x.com/${author}/status/12345${day}`, horizon,
   });
@@ -69,9 +70,13 @@ test('one row per normalized author, one latest stance per topic, and conflicts 
     {scope:'大盘',subject:'纳指',opinions:[old,current]},
     {scope:'板块',subject:'半导体',opinions:[opinion('iiiinvest','多','27'),opinion('iiiinvest','空','28')]},
     {scope:'板块',subject:'存储',opinions:[current,conflict,current]},
-    {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','多','28')]},
+    {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','空','28'),opinion('neutral','中性','26')]},
+    {scope:'大盘',subject:'恒生',opinions:[opinion('ALEABITOREDDIT','多','27'),opinion('agree','多','26'),opinion('mixed','空','25')]},
+    {scope:'板块',subject:'红利',opinions:[opinion('agree','多','26'),opinion('mixed','多','25')]},
+
   ]);
-  assert.deepEqual(authors.map(a=>[a.name,a.counts]),[['电鱼哥',[1,1,1]],['Serenity',[1,0,0]]]);
+  assert.deepEqual(Object.fromEntries(authors.map(a=>[a.id,a.vote])),
+    {iiiinvest:null,aleabitoreddit:'空',agree:'多',neutral:'中性',mixed:null});
   assert.deepEqual(authors[0].topics.map(topic=>[topic.subject,topic.stances.map(row=>row.direction)]),[
     ['纳指',['多']],['存储',['多','空']],['半导体',['空']],['AI 科技',['中性']],
   ]);

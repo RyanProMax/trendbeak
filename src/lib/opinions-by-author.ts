@@ -26,14 +26,14 @@ export function opinionsByAuthor(groups: Group[]) {
       }
     }
   }
-  return [...authors.values()].sort((a,b) => b.at-a.at || a.name.localeCompare(b.name,'zh-CN')).map(({id, name, topics}) => {
-    const counts = [0, 0, 0];
+  return [...authors.values()].sort((a,b) => b.at-a.at || a.name.localeCompare(b.name,'zh-CN')).map(({id, name, at, topics}) => {
+    const latest = new Set<Side>();
     const sorted = [...topics.values()].sort((a,b) => Number(b.scope === '大盘')-Number(a.scope === '大盘') ||
       b.at-a.at || a.subject.localeCompare(b.subject,'zh-CN'));
-    for (const {stances} of sorted) {
-      // A current topic contributes one count; simultaneous conflicting stances remain visible without voting.
-      if (stances.length === 1) counts[sides.indexOf(stances[0].direction)]++;
+    for (const topic of sorted) {
+      if (topic.at === at) for (const {direction} of topic.stances) latest.add(direction);
     }
-    return {id, name, counts, topics:sorted};
+    // Simultaneous opposing views remain visible but do not assign the author a direction.
+    return {id, name, vote: latest.size === 1 ? [...latest][0] : null, topics:sorted};
   });
 }

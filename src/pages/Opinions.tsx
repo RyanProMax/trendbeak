@@ -35,7 +35,7 @@ export default function Opinions(initial: OpinionReport) {
     return ()=>{active?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',update);};
   },[]);
   const authors = useMemo(() => opinionsByAuthor(groups), [groups]);
-  const counts = sides.map((_, i) => authors.reduce((sum, author) => sum + author.counts[i], 0));
+  const counts = sides.map(side => authors.filter(author => author.vote === side).length);
   return <div id="opinions" className="home-opinions">
     {!authors.length ? <><h2 className="opinions-heading">博主观点</h2><p className="opinions-empty">暂无观点</p></> :
       <details className="opinion-group">
