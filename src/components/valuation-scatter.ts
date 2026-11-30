@@ -8,7 +8,9 @@ import { placeValuationLabels, type LabelBox } from './valuation-label-layout';
 use([ScatterChart, GridComponent, MarkAreaComponent, TooltipComponent, SVGRenderer]);
 
 type Option = ComposeOption<ScatterSeriesOption | GridComponentOption | MarkAreaComponentOption | TooltipComponentOption>;
-export type ValuationPoint = { code: string; name: string; pb: number; ps: number; pbLabel: string; psLabel: string; low: boolean };
+export type ValuationPoint = { code: string; name: string; pb: number; ps: number; pbLabel: string; psLabel: string };
+const LOW = 20, HIGH = 80;
+
 type Marker = {code:string; node:HTMLDivElement; x:number; y:number; radius:number; bounds:LabelBox; label?:LabelBox};
 const contains = (box: LabelBox, x: number, y: number) =>
   x >= box.x && x <= box.x+box.width && y >= box.y && y <= box.y+box.height;
@@ -50,8 +52,8 @@ function option(host: HTMLElement, points: ValuationPoint[], c:ReturnType<typeof
       itemStyle:{opacity:0},
       emphasis:{disabled:true},
       markArea:{silent:true,label:{show:false},tooltip:{show:false},data:[
-        [{xAxis:0,yAxis:0,itemStyle:{color:c.green,opacity:.08}},{xAxis:100,yAxis:20}],
-        [{xAxis:0,yAxis:80,itemStyle:{color:c.red,opacity:.08}},{xAxis:100,yAxis:100}],
+        [{xAxis:0,yAxis:0,itemStyle:{color:c.green,opacity:.08}},{xAxis:LOW,yAxis:LOW}],
+        [{xAxis:HIGH,yAxis:HIGH,itemStyle:{color:c.red,opacity:.08}},{xAxis:100,yAxis:100}],
       ]},
       data:points.map(p=>({id:p.code,name:p.name,value:[p.pb,p.ps]})),
     }],
@@ -128,10 +130,12 @@ export function mountValuationScatter(host: HTMLElement) {
       visual.className='valuation-marker-visual';
       Object.assign(marker.style,{left:`${left}px`,top:`${top}px`,width:`${right-left}px`,height:`${bottom-top}px`});
       visual.style.transformOrigin=`${x-left}px ${y-top}px`;
-      const ink=point.low ? c.green : c.ink, icon=document.createElement('img');
+      const accent=point.pb < LOW && point.ps < LOW ? c.green
+        : point.pb > HIGH && point.ps > HIGH ? c.red : undefined;
+      const ink=accent ?? c.ink, icon=document.createElement('img');
       icon.alt='';
       icon.draggable=false;
-      icon.src=symbol(point.code,ink,c.surface,point.low ? c.green : c.line);
+      icon.src=symbol(point.code,ink,c.surface,accent ?? c.line);
       Object.assign(icon.style,{left:`${x-radius-left}px`,top:`${y-radius-top}px`,width:`${diameter}px`,height:`${diameter}px`});
       visual.appendChild(icon);
       if(label){

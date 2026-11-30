@@ -16,7 +16,7 @@ export function valuationPoints(rows: IndexValuation[]): ValuationPoint[] {
     const pb = row.pb.percentile, ps = row.ps.percentile;
     if (!valid(pb) || !valid(ps)) return [];
     const name = compactNames[row.code] ?? row.name.replace(/指数$/, '');
-    return [{ code:row.code,name,pb,ps,pbLabel:valuationMetric(row.pb.value,pb),psLabel:valuationMetric(row.ps.value,ps),low:pb < 20 && ps < 20 }];
+    return [{ code:row.code,name,pb,ps,pbLabel:valuationMetric(row.pb.value,pb),psLabel:valuationMetric(row.ps.value,ps) }];
   });
 }
 
