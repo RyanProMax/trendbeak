@@ -9,25 +9,25 @@ function distanceToBox(x:number,y:number,box:LabelBox) {
 }
 
 /** Place only labels: ECharts owns every marker coordinate. */
-export function placeValuationLabels(anchors:LabelAnchor[],bounds:LabelBox,radius:number,lineHeight:number) {
+export function placeValuationLabels(anchors:LabelAnchor[],bounds:LabelBox,radius:number,lineHeight:number,reserved:LabelBox[] = []) {
   const iconBounds = anchors.map(({x,y})=>({x:x-radius,y:y-radius,width:2*radius,height:2*radius}));
   const offsets = [[1,0],[0,-1],[0,1],[-1,0],[1,-1],[1,1],[-1,-1],[-1,1]];
   const edgeX = bounds.x+bounds.width, edgeY = bounds.y+bounds.height;
   const items = anchors.map((point,index)=>{
     const {x,y,width}=point, height=lineHeight, candidates:{box:LabelBox;cost:number}[]=[];
     const seen=new Set<string>();
-    for (const gap of [3,8,14,22,32,44]) for (const [dx,dy] of offsets) {
+    for (const gap of [0,3,8,14,22,32,44]) for (const [dx,dy] of offsets) for (const shift of (dx && dy ? [0] : [0,-6,6,-12,12])) {
       const left=Math.round(Math.max(bounds.x,Math.min(edgeX-width,
-        x+(dx===0 ? -width/2 : dx*(radius+gap)-(dx<0?width:0)))));
+        x+(dx===0 ? -width/2+shift : dx*(radius+gap)-(dx<0?width:0)))));
       const top=Math.round(Math.max(bounds.y,Math.min(edgeY-height,
-        y+(dy===0 ? -height/2 : dy*(radius+gap)-(dy<0?height:0)))));
+        y+(dy===0 ? -height/2+shift : dy*(radius+gap)-(dy<0?height:0)))));
       const box={x:left,y:top,width,height},key=left+':'+top;
-      if (seen.has(key) || left+width>edgeX || top+height>edgeY || iconBounds.some(icon=>collides(icon,box))) continue;
+      if (seen.has(key) || left+width>edgeX || top+height>edgeY || iconBounds.some(icon=>collides(icon,box)) || reserved.some(area=>collides(area,box))) continue;
       seen.add(key);
       const own=distanceToBox(x,y,box);
-      // Prefer a label that sits visibly closer to its own marker than to others.
-      const nearestOther=anchors.reduce((best,p,i)=>i===index?best:Math.min(best,distanceToBox(p.x,p.y,box)),Infinity);
-      candidates.push({box,cost:own+4*Math.max(0,own+3-nearestOther)+Math.abs(dy)*2+(dx<0?1:0)});
+      // A label must hug its own marker more closely than any other marker.
+      if (anchors.some((p,i)=>i!==index && distanceToBox(p.x,p.y,box)<own+2)) continue;
+      candidates.push({box,cost:own+Math.abs(shift)*.2+Math.abs(dy)*2+(dx<0?1:0)});
     }
     return {index,candidates:candidates.sort((a,b)=>a.cost-b.cost)};
   }).sort((a,b)=>a.candidates.length-b.candidates.length || a.index-b.index);

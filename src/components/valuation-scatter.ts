@@ -37,7 +37,7 @@ function option(host: HTMLElement, points: ValuationPoint[], c:ReturnType<typeof
     animation:false,
     textStyle:{ fontFamily:c.font },
     grid:{left:45,right:narrow ? 21 : 36,top:24,bottom:46},
-    xAxis:{...axis,name:'市净率（PB）',nameLocation:'middle',nameGap:33,nameTextStyle:{color:c.muted,fontSize:12}},
+    xAxis:{...axis,axisLabel:{...axis.axisLabel,margin:18},name:'市净率（PB）',nameLocation:'middle',nameGap:37,nameTextStyle:{color:c.muted,fontSize:12}},
     yAxis:axis,
     tooltip:{trigger:'item',triggerOn:'none',renderMode:'html',className:'valuation-tooltip',enterable:false,confine:true,transitionDuration:0,padding:[8,12],backgroundColor:c.surface,borderColor:c.line,borderWidth:1,
       extraCssText:'z-index:2;',textStyle:{color:c.ink,fontSize:12,fontFamily:c.font}, formatter:(params) => {
@@ -108,10 +108,13 @@ export function mountValuationScatter(host: HTMLElement) {
       const [x,y]=chart.convertToPixel({gridIndex:0},[p.pb,p.ps]);
       return {x,y,width:Math.ceil(measure?.measureText(p.name).width ?? p.name.length*size)+6};
     });
-    const left=Math.round(origin[0]-3);
+    const ticks=[0,25,50,75,100].map(value=>{
+      const [,y]=chart.convertToPixel({gridIndex:0},[0,value]);
+      return {x:0,y:y-8,width:origin[0]-8,height:16};
+    });
     const labels=placeValuationLabels(anchors,{
-      x:left,y:1,width:host.clientWidth-left-3,height:Math.floor(origin[1])+1,
-    },narrow?13:16,size+6);
+      x:3,y:1,width:host.clientWidth-6,height:Math.floor(origin[1])+13,
+    },narrow?13:16,size+6,ticks);
     const diameter = narrow ? 22 : 28, radius = diameter/2;
     hovered=undefined;
     overlay.removeAttribute('data-hovering');
