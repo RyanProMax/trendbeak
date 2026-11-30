@@ -31,7 +31,16 @@
 @media (hover: hover) {
   .opinion-group summary:hover .opinions-heading { color: var(--accent); }
 }
-.opinion-person { margin-top: 20px; }
+.opinion-lanes { display: grid; gap: 22px; padding-top: 18px; }
+.opinion-lane { display: grid; gap: 20px; min-width: 0; }
+#main-content .opinion-lane-heading { display: none; margin: 0; font-size: 13px; line-height: 20px; font-weight: 650; }
+@media (min-width: 960px) {
+  .opinion-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px; }
+  .opinion-lane { grid-column: 1 / -1; }
+  .opinion-lane[data-lane="0"] { grid-column: 1; grid-row: 1; }
+  .opinion-lane[data-lane="1"] { grid-column: 2; grid-row: 1; }
+  #main-content .opinion-lane-heading { display: block; }
+}
 #main-content .opinion-author {
   display: flex;
   align-items: center;
