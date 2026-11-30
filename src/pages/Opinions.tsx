@@ -12,6 +12,8 @@ function OpinionSource({summary,url}: {summary: string; url: string}) {
   </a>;
 }
 
+const avatarHandles = new Set(['aleabitoreddit', 'artofspecuycky', 'cc235169', 'iiiinvest', 'thankucrypto', 'xiaomustock']);
+
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 
 export default function Opinions(initial: OpinionReport) {
@@ -50,17 +52,25 @@ export default function Opinions(initial: OpinionReport) {
           const rows = topics.flatMap(({scope, subject, stances}) => stances.map(opinion => ({scope, subject, opinion})))
             .sort((a,b) => Date.parse(b.opinion.postedAt) - Date.parse(a.opinion.postedAt));
           return <section key={id} className="opinion-person">
-            <ul>{rows.map(({scope, subject, opinion}, index) =>
-              <li key={scope + ':' + subject + ':' + opinion.direction}>
+            <h3 className="opinion-author">
+              <span className="opinion-avatar" aria-hidden="true">
+                {[...name.trim()][0]?.toUpperCase()}
+                {avatarHandles.has(id) && <img src={`/opinion-avatars/${id}.jpg`} alt="" width={28} height={28}
+                  loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true;}} />}
+              </span>
+              <span>{name}</span>
+            </h3>
+            <ol className="opinion-timeline">{rows.map(({scope, subject, opinion}) =>
+              <li key={scope + ':' + subject + ':' + opinion.direction} className="opinion-card"
+                data-stance={sides.indexOf(opinion.direction)}>
                 <div className="opinion-meta">
-                  {index === 0 && <h3 className="opinion-author">{name}</h3>}
-                  <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
                   <time dateTime={opinion.postedAt}>{date.format(new Date(opinion.postedAt))}</time>
+                  <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
                   <strong>{subject}</strong>
                 </div>
                 <p><OpinionSource summary={opinion.summary} url={opinion.url} /></p>
               </li>
-            )}</ul>
+            )}</ol>
           </section>;
         })}
       </details>}

@@ -30,13 +30,16 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.ok(!/短期|中期|长期|未注明/.test(summary.textContent));
   assert.equal(disclosure.querySelectorAll('.opinion-person').length,authors.length);
   for (const person of disclosure.querySelectorAll('.opinion-person')) {
-    const meta = [...person.querySelectorAll('.opinion-meta')];
-    assert.ok(meta.every((row,index) => [...row.children].map(child => child.tagName).join(',') ===
-      (index === 0 ? 'H3,SPAN,TIME,STRONG' : 'SPAN,TIME,STRONG')));
-    const times = meta.map(row=>row.querySelector('time').dateTime);
+    assert.equal(person.querySelectorAll('.opinion-author').length,1);
+    assert.ok(person.querySelector('.opinion-author > .opinion-avatar[aria-hidden="true"]'));
+    const entries = [...person.querySelectorAll('.opinion-timeline > li')];
+    assert.ok(entries.every(li=>li.matches('.opinion-card[data-stance]') &&
+      li.querySelector('.opinion-meta > time + [data-side] + strong')));
+    const times = entries.map(li=>li.querySelector('time').dateTime);
     assert.deepEqual(times, times.toSorted((a,b)=>Date.parse(b)-Date.parse(a)));
   }
-  const electricFish = [...disclosure.querySelectorAll('.opinion-person')].find(person=>person.querySelector('h3').textContent === '电鱼哥');
+  const electricFish = [...disclosure.querySelectorAll('.opinion-person')].find(person=>person.querySelector('h3 > span:last-child').textContent === '电鱼哥');
+  assert.equal(electricFish.querySelector('.opinion-avatar img').getAttribute('src'),'/opinion-avatars/iiiinvest.jpg');
   assert.deepEqual([...electricFish.querySelectorAll('.opinion-meta strong')].map(topic=>topic.textContent), ['半导体', '纳指']);
   assert.equal(doc.querySelector('body > footer.site-disclaimer')?.textContent, '仅供学习用途，不作商业行为。');
   const links = [...home.querySelectorAll('a')];
@@ -47,10 +50,10 @@ test('homepage provides the complete prepared opinion snapshot without loading a
     link.lastElementChild.matches('.opinion-source-tail') &&
     link.lastElementChild.lastElementChild.matches('svg.opinion-source-icon[aria-hidden="true"]')));
   assert.ok(links.every(link => link.querySelector('svg.lucide-external-link')));
-  assert.deepEqual([...home.querySelectorAll('.opinion-meta > time')].map(time=>time.dateTime), rows.map(row => row.postedAt));
+  assert.deepEqual([...home.querySelectorAll('.opinion-timeline time')].map(time=>time.dateTime), rows.map(row => row.postedAt));
   assert.deepEqual([...home.querySelectorAll('.opinion-meta > span')].map(side=>side.textContent), rows.map(row => row.direction));
   assert.ok(!home.textContent.includes('公开存档'));
-  assert.deepEqual([...home.querySelectorAll('.opinion-author')].map(name => name.textContent), authors.map(author => author.name));
+  assert.deepEqual([...home.querySelectorAll('.opinion-author > span:last-child')].map(name => name.textContent), authors.map(author => author.name));
   assert.deepEqual([...home.querySelectorAll('.opinion-meta strong')].map(name => name.textContent), rows.map(row => row.subject));
   assert.ok(!home.textContent.includes('@ArtofSpecuycky'));
   assert.equal(doc.querySelector('[data-panel="sentiment"], .six-factor-graphic, a[href="/opinions"]'),null);
