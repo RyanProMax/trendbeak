@@ -1,14 +1,21 @@
-import {useEffect,useState} from 'react';
-import CollapsiblePanel from '../components/CollapsiblePanel';
+import {useEffect,useMemo,useState} from 'react';
+import {ExternalLink} from 'lucide-react';
+import {opinionsByAuthor, sides, type OpinionReport} from '../lib/opinions-by-author';
+export type { OpinionReport } from '../lib/opinions-by-author';
 
-type Opinion = { horizon: string; author: string; displayName: string; direction: string; summary: string; postedAt: string; url: string; archive?: string };
-type Group = { scope: string; subject: string; latestAuthorCounts: [number, number, number]; opinions: Opinion[] };
-export type OpinionReport = { asOf: string | null; groups: Group[] };
-const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'Asia/Shanghai' });
-const sides = ['多', '空', '中性'];
+function OpinionSource({summary,url}: {summary: string; url: string}) {
+  const last = summary.match(/.$/su)?.[0] ?? '';
+  return <a className="opinion-source" href={url}>
+    {summary.slice(0, summary.length - last.length)}<span className="opinion-source-tail">
+      {last}<ExternalLink className="opinion-source-icon" size={14} aria-hidden="true" />
+    </span>
+  </a>;
+}
+
+const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 
 export default function Opinions(initial: OpinionReport) {
-  const [{asOf,groups},setReport]=useState(initial);
+  const [{groups},setReport]=useState(initial);
   useEffect(()=>{
     let active: AbortController | null=null;
     const update=async()=>{
@@ -18,7 +25,7 @@ export default function Opinions(initial: OpinionReport) {
         const response=await fetch('/api/opinions',{signal:request.signal});
         if(!response.ok) return;
         const {data}=await response.json() as {data?: OpinionReport};
-        if(!request.signal.aborted && data && Array.isArray(data.groups) && data.groups.every(group => Array.isArray(group.latestAuthorCounts))) setReport(data);
+        if(!request.signal.aborted && data && Array.isArray(data.groups) && data.groups.every(group => Array.isArray(group.opinions))) setReport(data);
       } catch { /* Retain the last published snapshot. */ }
       finally { if(active===request) active=null; }
     };
@@ -27,45 +34,35 @@ export default function Opinions(initial: OpinionReport) {
     document.addEventListener('visibilitychange',update);
     return ()=>{active?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',update);};
   },[]);
-  const authors = new Set(groups.flatMap(group => group.opinions.map(item => item.author.toLowerCase()))).size;
-  const readout = asOf && <div className="opinions-title-meta">
-    <span>{authors} 位博主</span><time dateTime={asOf}>{date.format(new Date(asOf))}</time>
-  </div>;
+  const authors = useMemo(() => opinionsByAuthor(groups), [groups]);
+  const counts = sides.map((_, i) => authors.reduce((sum, author) => sum + author.counts[i], 0));
   return <div id="opinions" className="home-opinions">
-    <CollapsiblePanel panelKey="opinions" title="博主观点" readout={readout}>
-        {!groups.length ? <p className="opinions-empty">暂无观点</p> :
-          <div className="opinions-grid">{['大盘', '板块'].map(scope => {
-            const current = groups.filter(group => group.scope === scope);
-            return current.length ? <section key={scope} aria-label={scope} className="opinions-scope">
-              <h3>{scope}</h3>
-              {current.map(({ subject, latestAuthorCounts: counts, opinions }) => {
-                const total = counts.reduce((sum, count) => sum + count, 0);
-                return <details key={subject} className="opinion-group">
-                  <summary>
-                    <strong className="opinion-symbol">{subject}</strong>
-                    {total > 0 && <span className="opinion-distribution">
-                      <span className="opinion-bar" aria-hidden="true">{counts.map((count, i) => count > 0 &&
-                        <span key={i} data-side={i} style={{flexGrow: count}} />)}</span>
-                      <span className="opinion-counts">{sides.map((side, i) => counts[i] > 0 &&
-                        <span key={side} data-side={i}><b>{counts[i]}</b> {side}</span>)}</span>
-                    </span>}
-                  </summary>
-                  <ul>{opinions.map(opinion => <li key={opinion.horizon + ":" + opinion.author.toLowerCase()}>
-                    <div className="opinion-meta">
-                      <strong>{opinion.displayName}</strong>
-                      <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
-                      <time dateTime={opinion.postedAt}>{date.format(new Date(opinion.postedAt))}</time>
-                    </div>
-                    <p>{opinion.summary}</p>
-                    <div className="opinion-links">
-                      <a href={opinion.url}>原帖<span className="sr-only"> {opinion.displayName}</span></a>
-                      {opinion.archive && <a href={opinion.archive}>公开存档</a>}
-                    </div>
-                  </li>)}</ul>
-                </details>;
-              })}
-            </section> : null;
-          })}</div>}
-    </CollapsiblePanel>
+    {!authors.length ? <><h2 className="opinions-heading">博主观点</h2><p className="opinions-empty">暂无观点</p></> :
+      <details className="opinion-group">
+        <summary>
+          <span className="opinions-heading">博主观点</span>
+          <span className="opinion-counts">{sides.map((side, i) =>
+            <span key={side} data-side={i}><b>{counts[i]}</b> {side}</span>)}</span>
+          {counts.some(Boolean) && <span className="opinion-bar" aria-hidden="true">{counts.map((count, i) => count > 0 &&
+            <span key={i} data-side={i} style={{flexGrow: count}} />)}</span>}
+        </summary>
+        {authors.map(({id, name, topics}) => {
+          const rows = topics.flatMap(({scope, subject, stances}) => stances.map(opinion => ({scope, subject, opinion})))
+            .sort((a,b) => Date.parse(b.opinion.postedAt) - Date.parse(a.opinion.postedAt));
+          return <section key={id} className="opinion-person">
+            <ul>{rows.map(({scope, subject, opinion}, index) =>
+              <li key={scope + ':' + subject + ':' + opinion.direction}>
+                <div className="opinion-meta">
+                  {index === 0 && <h3 className="opinion-author">{name}</h3>}
+                  <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
+                  <time dateTime={opinion.postedAt}>{date.format(new Date(opinion.postedAt))}</time>
+                  <strong>{subject}</strong>
+                </div>
+                <p><OpinionSource summary={opinion.summary} url={opinion.url} /></p>
+              </li>
+            )}</ul>
+          </section>;
+        })}
+      </details>}
   </div>;
 }

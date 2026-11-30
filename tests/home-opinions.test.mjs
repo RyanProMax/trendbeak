@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { prepareOpinions } from '../scripts/kol-opinions.mjs';
+import { opinionsByAuthor } from '../src/lib/opinions-by-author.ts';
 import worker from '../dist/_worker.js';
 
 test('homepage provides the complete prepared opinion snapshot without loading a second page or the old radar', async () => {
@@ -15,22 +16,63 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   const home = doc.querySelector('main #opinions');
   assert.ok(home);
   assert.deepEqual(JSON.parse(doc.querySelector('#trendbeak-data').textContent).opinions,expected);
-  assert.equal(home.querySelectorAll('.opinion-group').length,expected.groups.length);
-  const disclosureRows = [...home.querySelectorAll('details.opinion-group')];
-  assert.ok(disclosureRows.every(row => !row.open && row.firstElementChild.tagName === 'SUMMARY'));
-  assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, expected.groups.filter(g => g.latestAuthorCounts.some(Boolean)).length);
-  assert.deepEqual(disclosureRows.map(row => [...row.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent))),
-    expected.groups.map(g => g.latestAuthorCounts.filter(count => count > 0)));
-  assert.deepEqual(disclosureRows.map(row => [...row.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow))),
-    expected.groups.map(g => g.latestAuthorCounts.filter(count => count > 0)));
-  assert.ok(disclosureRows.every(row => !/短期|中期|长期|未注明/.test(row.querySelector('summary').textContent)));
-  assert.ok([...home.querySelectorAll('.opinion-meta')].every(meta => meta.childElementCount === 3));
+  const authors = opinionsByAuthor(expected.groups);
+  const disclosure = home.querySelector('details.opinion-group');
+  assert.equal(home.querySelectorAll('details').length, 1);
+  assert.ok(!disclosure.open && disclosure.firstElementChild.tagName === 'SUMMARY');
+  const summary = disclosure.firstElementChild;
+  assert.equal(home.querySelectorAll('.opinion-bar[aria-hidden="true"]').length, 1);
+  assert.equal(summary.querySelector('.opinion-author'), null);
+  const counts = [0, 1, 2].map(i => authors.reduce((sum, author) => sum + author.counts[i], 0));
+  assert.deepEqual([...summary.querySelectorAll('.opinion-counts b')].map(p => Number(p.textContent)), counts);
+  assert.deepEqual([...summary.querySelectorAll('.opinion-bar > span')].map(p => Number(p.style.flexGrow)), counts.filter(Boolean));
+  assert.ok(!/短期|中期|长期|未注明/.test(summary.textContent));
+  assert.equal(disclosure.querySelectorAll('.opinion-person').length,authors.length);
+  for (const person of disclosure.querySelectorAll('.opinion-person')) {
+    const meta = [...person.querySelectorAll('.opinion-meta')];
+    assert.ok(meta.every((row,index) => [...row.children].map(child => child.tagName).join(',') ===
+      (index === 0 ? 'H3,SPAN,TIME,STRONG' : 'SPAN,TIME,STRONG')));
+    const times = meta.map(row=>row.querySelector('time').dateTime);
+    assert.deepEqual(times, times.toSorted((a,b)=>Date.parse(b)-Date.parse(a)));
+  }
+  const electricFish = [...disclosure.querySelectorAll('.opinion-person')].find(person=>person.querySelector('h3').textContent === '电鱼哥');
+  assert.deepEqual([...electricFish.querySelectorAll('.opinion-meta strong')].map(topic=>topic.textContent), ['半导体', '纳指']);
   assert.equal(doc.querySelector('body > footer.site-disclaimer')?.textContent, '仅供学习用途，不作商业行为。');
-  const links = [...home.querySelectorAll('a[href^="https://x.com/"]')].map(a=>a.getAttribute('href'));
-  assert.deepEqual(links,expected.groups.flatMap(g=>g.opinions.map(o=>o.url)));
-  const rows = expected.groups.flatMap(g => g.opinions);
-  assert.deepEqual([...home.querySelectorAll('.opinion-meta strong')].map(name => name.textContent), rows.map(row => row.displayName));
+  const links = [...home.querySelectorAll('a')];
+  const rows = authors.flatMap(author => author.topics.flatMap(topic => topic.stances.map(opinion => ({subject:topic.subject, ...opinion})))
+    .sort((a,b)=>Date.parse(b.postedAt)-Date.parse(a.postedAt)));
+  assert.deepEqual(links.map(link => [link.getAttribute('href'), link.textContent]), rows.map(row => [row.url, row.summary]));
+  assert.ok(links.every(link => link.matches('p > .opinion-source') &&
+    link.lastElementChild.matches('.opinion-source-tail') &&
+    link.lastElementChild.lastElementChild.matches('svg.opinion-source-icon[aria-hidden="true"]')));
+  assert.ok(links.every(link => link.querySelector('svg.lucide-external-link')));
+  assert.deepEqual([...home.querySelectorAll('.opinion-meta > time')].map(time=>time.dateTime), rows.map(row => row.postedAt));
+  assert.deepEqual([...home.querySelectorAll('.opinion-meta > span')].map(side=>side.textContent), rows.map(row => row.direction));
+  assert.ok(!home.textContent.includes('公开存档'));
+  assert.deepEqual([...home.querySelectorAll('.opinion-author')].map(name => name.textContent), authors.map(author => author.name));
+  assert.deepEqual([...home.querySelectorAll('.opinion-meta strong')].map(name => name.textContent), rows.map(row => row.subject));
   assert.ok(!home.textContent.includes('@ArtofSpecuycky'));
   assert.equal(doc.querySelector('[data-panel="sentiment"], .six-factor-graphic, a[href="/opinions"]'),null);
   assert.equal((await worker.fetch(new Request(url+'/opinions'),undefined,context)).status,404);
+});
+
+test('one row per normalized author, one latest stance per topic, and conflicts do not count as neutral', () => {
+  const opinion=(author, direction, day, horizon='短期') => ({
+    author, displayName:author.toLowerCase() === 'iiiinvest' ? '电鱼哥' : 'Serenity',
+    direction, summary:'内容', postedAt:`2026-11-${day}T01:00:00Z`,
+    url:`https://x.com/${author}/status/12345${day}`, horizon,
+  });
+  const old=opinion('iiiinvest','空','26','长期');
+  const current=opinion(old.author.toUpperCase(),'多','29');
+  const conflict=opinion('iiiinvest','空','29','中期');
+  const authors=opinionsByAuthor([
+    {scope:'大盘',subject:'纳指',opinions:[old,current]},
+    {scope:'板块',subject:'半导体',opinions:[opinion('iiiinvest','多','27'),opinion('iiiinvest','空','28')]},
+    {scope:'板块',subject:'存储',opinions:[current,conflict,current]},
+    {scope:'板块',subject:'AI 科技',opinions:[opinion('iiiinvest','中性','27'),opinion('aleabitoreddit','多','28')]},
+  ]);
+  assert.deepEqual(authors.map(a=>[a.name,a.counts]),[['电鱼哥',[1,1,1]],['Serenity',[1,0,0]]]);
+  assert.deepEqual(authors[0].topics.map(topic=>[topic.subject,topic.stances.map(row=>row.direction)]),[
+    ['纳指',['多']],['存储',['多','空']],['半导体',['空']],['AI 科技',['中性']],
+  ]);
 });
