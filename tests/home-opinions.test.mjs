@@ -60,6 +60,13 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.equal((await worker.fetch(new Request(url+'/opinions'),undefined,context)).status,404);
 });
 
+test('Cloudflare serves opinion avatars as static assets', async () => {
+  const routes = JSON.parse(await readFile('dist/_routes.json','utf8'));
+  assert.ok(routes.exclude.includes('/opinion-avatars/*'));
+  const image = await readFile('dist/opinion-avatars/iiiinvest.jpg');
+  assert.deepEqual([...image.subarray(0,3)], [255,216,255]);
+});
+
 test('one vote per normalized author from the newest opinion across all topics, without suppressing details', () => {
   const opinion=(author, direction, day, horizon='短期') => ({
     author, displayName:author.toLowerCase() === 'iiiinvest' ? '电鱼哥' : author.toLowerCase(),

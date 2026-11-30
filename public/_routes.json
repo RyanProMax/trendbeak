@@ -5,6 +5,7 @@
   ],
   "exclude": [
     "/static/*",
+    "/opinion-avatars/*",
     "/manifest.webmanifest",
     "/service-worker.js",
     "/offline",
