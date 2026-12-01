@@ -50,7 +50,7 @@ test('homepage provides the complete prepared opinion snapshot without loading a
     assert.ok(person.querySelector('.opinion-author > .opinion-avatar[aria-hidden="true"]'));
     const entries = [...person.querySelectorAll('.opinion-timeline > li')];
     assert.ok(entries.every(li=>li.matches('.opinion-card[data-stance]') &&
-      li.querySelector('.opinion-meta > time + [data-side] + strong')));
+      li.querySelector('.opinion-meta > time + strong')));
     const times = entries.map(li=>li.querySelector('time').dateTime);
     assert.deepEqual(times, times.toSorted((a,b)=>Date.parse(b)-Date.parse(a)));
   }
@@ -68,7 +68,8 @@ test('homepage provides the complete prepared opinion snapshot without loading a
     link.lastElementChild.lastElementChild.matches('svg.opinion-source-icon[aria-hidden="true"]')));
   assert.ok(links.every(link => link.querySelector('svg.lucide-external-link')));
   assert.deepEqual([...home.querySelectorAll('.opinion-timeline time')].map(time=>time.dateTime), rows.map(row => row.postedAt));
-  assert.deepEqual([...home.querySelectorAll('.opinion-meta > span')].map(side=>side.textContent), rows.map(row => row.direction));
+  assert.equal(home.querySelectorAll('.opinion-meta > [data-side]').length, 0);
+  assert.deepEqual([...home.querySelectorAll('.opinion-card')].map(card => Number(card.dataset.stance)), rows.map(row => sides.indexOf(row.direction)));
   assert.ok(!home.textContent.includes('公开存档'));
   assert.ok(!home.textContent.includes('中性'));
   assert.deepEqual([...home.querySelectorAll('.opinion-author > span:last-child')].map(name => name.textContent), displayed.map(author => author.name));

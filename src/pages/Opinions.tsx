@@ -37,7 +37,6 @@ function OpinionAuthor({id, name, topics}: ReturnType<typeof opinionsByAuthor>[n
         data-stance={sides.indexOf(opinion.direction)}>
         <div className="opinion-meta">
           <time dateTime={opinion.postedAt}>{date.format(new Date(opinion.postedAt))}</time>
-          <span data-side={sides.indexOf(opinion.direction)}>{opinion.direction}</span>
           <strong>{subject}</strong>
         </div>
         <p><OpinionSource summary={opinion.summary} url={opinion.url} /></p>
