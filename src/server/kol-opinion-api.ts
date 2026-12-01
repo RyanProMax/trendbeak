@@ -1,4 +1,6 @@
 import baseline from '../../data/kol-opinions.json' with {type:'json'};
+import {authorized,readBody} from './kol-ingest-request.ts';
+import {readAccounts} from './kol-accounts.ts';
 import {prepareOpinions} from '../../scripts/kol-opinions.mjs';
 
 const DAY = 86_400_000;
@@ -16,28 +18,7 @@ export const opinionUpsert='INSERT INTO kol_opinion_latest (scope,subject,horizo
 const writeHeaders = {'Cache-Control':'no-store'};
 const json = (data:unknown,status=200) => Response.json(data,{status,headers:writeHeaders});
 
-async function authorized(value: string | null, secret: string | undefined) {
-  if (!secret || !/^[A-Za-z0-9_-]{32,128}$/.test(secret) || !/^Bearer [A-Za-z0-9_-]{32,128}$/.test(value ?? '')) return false;
-  const enc = new TextEncoder();
-  const [given, expected] = await Promise.all([value!.slice(7),secret].map(s=>crypto.subtle.digest('SHA-256',enc.encode(s))));
-  const a=new Uint8Array(given), b=new Uint8Array(expected); let diff=0;
-  for(let i=0;i<a.length;i++) diff |= a[i]^b[i];
-  return diff===0;
-}
-async function readBody(request:Request) {
-  if(Number(request.headers.get('content-length'))>maxOpinionBatchBytes) throw new RangeError();
-  const reader=request.body?.getReader(); if(!reader) throw new TypeError();
-  let n=0, text='';
-  const decoder=new TextDecoder('utf-8',{fatal:true});
-  for (;;) {
-    const {done,value}=await reader.read(); if(done) break;
-    n+=value.length;
-    if(n>maxOpinionBatchBytes) { await reader.cancel(); throw new RangeError(); }
-    text+=decoder.decode(value,{stream:true});
-  }
-  return JSON.parse(text+decoder.decode());
-}
-export function normalizeOpinionRows(input:unknown, now:number) {
+export function normalizeOpinionRows(input:unknown, now:number, names?:Map<string,string>) {
   if (!Array.isArray(input) || input.length>maxBatch) throw new TypeError();
   const newest = new Map<string,Opinion>();
   for(const row of input) {
@@ -50,7 +31,7 @@ export function normalizeOpinionRows(input:unknown, now:number) {
     const real=Number((BigInt(id)>>22n)+1288834974657n);
     if(!Number.isFinite(posted) || Math.abs(posted-real)>1000 || real>now || real<now-UPDATE_WINDOW) throw new TypeError();
     const clean={author:author.toLowerCase(),scope,subject,direction,summary:summary.trim(),horizon,postedAt:new Date(real).toISOString(),url};
-    prepareOpinions({asOf:new Date(now).toISOString(),opinions:[clean]});
+    prepareOpinions({asOf:new Date(now).toISOString(),opinions:[clean]},names);
     const key=[scope,subject,horizon,clean.author].join(':');
     const before=newest.get(key), time=clean.postedAt;
     if(before?.postedAt===time && (before.direction!==direction || before.url!==url || before.summary!==clean.summary)) throw new TypeError();
@@ -64,11 +45,14 @@ export async function submitOpinions(request:Request, db?:D1Database, secret?:st
   if(!await authorized(request.headers.get('authorization'),secret)) return json({error:'unauthorized'},401);
   if(request.headers.get('content-type')?.split(';')[0]?.trim()!=='application/json') return json({error:'invalid_content_type'},415);
   let rows:Opinion[], dryRun:boolean;
+  let names:Map<string,string>;
+  try { names=new Map((await readAccounts(db)).map(row=>[row.handle,row.display_name])); }
+  catch { return json({error:'store_unavailable'},503); }
   try {
-    const body=await readBody(request);
+    const body=await readBody(request,maxOpinionBatchBytes);
     if(!body || body.version!==1 || Object.keys(body).some(k=>!['version','dryRun','opinions'].includes(k)) ||
        typeof body.dryRun!=='boolean') throw new TypeError();
-    dryRun=body.dryRun; rows=normalizeOpinionRows(body.opinions,now);
+    dryRun=body.dryRun; rows=normalizeOpinionRows(body.opinions,now,names);
   } catch(error) { return json({error:error instanceof RangeError?'payload_too_large':'invalid_batch'},error instanceof RangeError?413:400); }
   if(dryRun || !rows.length) return json({accepted:rows.length,updated:0,dryRun});
   try {
@@ -81,13 +65,16 @@ export async function publicOpinions(db?:D1Database, now=Date.now()) {
   try {
     const {results}=await db.prepare('SELECT row_json FROM kol_opinion_latest WHERE posted_ms>=? ORDER BY posted_ms DESC LIMIT 900')
       .bind(now-DISPLAY_WINDOW).all<{row_json:string}>();
+    const accounts=await readAccounts(db);
+    const names=new Map(accounts.map(row=>[row.handle,row.display_name]));
     const byKey=new Map<string, Opinion>();
     for(const row of [...baseline.opinions,...results.map(v=>JSON.parse(v.row_json) as Opinion)]) {
       const key=[row.scope,row.subject,row.horizon,row.author.toLowerCase()].join(':');
-      if(Date.parse(row.postedAt)>=now-DISPLAY_WINDOW && (!byKey.has(key) || row.postedAt>byKey.get(key)!.postedAt)) byKey.set(key,row);
+      if(names.has(row.author.toLowerCase()) && Date.parse(row.postedAt)>=now-DISPLAY_WINDOW && (!byKey.has(key) || row.postedAt>byKey.get(key)!.postedAt)) byKey.set(key,row);
     }
     const opinions=[...byKey.values()].sort((a,b)=>b.postedAt.localeCompare(a.postedAt));
-    const report=prepareOpinions({asOf:opinions[0]?.postedAt??null,opinions});
-    return Response.json({data:report},{headers:{'Cache-Control':'public, max-age=30, s-maxage=30'}});
+    const report=prepareOpinions({asOf:opinions[0]?.postedAt??null,opinions},names);
+    const avatars=Object.fromEntries(accounts.flatMap(row=>row.avatar_version?[[row.handle,'/api/opinions/avatars/'+row.handle+'/'+row.avatar_version]]:[]));
+    return Response.json({data:{...report,avatars}},{headers:{'Cache-Control':'public, max-age=30, s-maxage=30'}});
   } catch { return json({error:'store_unavailable'},503); }
 }

@@ -43,7 +43,7 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   }
   assert.equal(disclosure.querySelector('[data-lane="1"] .opinion-person .opinion-author > span:last-child').textContent, 'Art of Speculation');
   assert.equal(disclosure.querySelector('[data-lane="mixed"]'), null);
-  assert.ok(disclosure.querySelector('img[src="/opinion-avatars/aleabitoreddit-profile.jpg"]'));
+  assert.equal(disclosure.querySelector('.opinion-avatar img'),null);
 
   for (const person of disclosure.querySelectorAll('.opinion-person')) {
     assert.equal(person.querySelectorAll('.opinion-author').length,1);
@@ -55,7 +55,7 @@ test('homepage provides the complete prepared opinion snapshot without loading a
     assert.deepEqual(times, times.toSorted((a,b)=>Date.parse(b)-Date.parse(a)));
   }
   const electricFish = [...disclosure.querySelectorAll('.opinion-person')].find(person=>person.querySelector('.opinion-author > span:last-child').textContent === '电鱼哥');
-  assert.equal(electricFish.querySelector('.opinion-avatar img').getAttribute('src'),'/opinion-avatars/iiiinvest.jpg');
+  assert.equal(electricFish.querySelector('.opinion-avatar').textContent,'电');
   assert.deepEqual([...electricFish.querySelectorAll('.opinion-meta strong')].map(topic=>topic.textContent), ['半导体', '纳指']);
   assert.equal(doc.querySelector('body > footer.site-disclaimer')?.textContent, '仅供学习用途，不作商业行为。');
   const links = [...home.querySelectorAll('a')];
@@ -77,13 +77,6 @@ test('homepage provides the complete prepared opinion snapshot without loading a
   assert.ok(!home.textContent.includes('@ArtofSpecuycky'));
   assert.equal(doc.querySelector('[data-panel="sentiment"], .six-factor-graphic, a[href="/opinions"]'),null);
   assert.equal((await worker.fetch(new Request(url+'/opinions'),undefined,context)).status,404);
-});
-
-test('Cloudflare serves opinion avatars as static assets', async () => {
-  const routes = JSON.parse(await readFile('dist/_routes.json','utf8'));
-  assert.ok(routes.exclude.includes('/opinion-avatars/*'));
-  const image = await readFile('dist/opinion-avatars/iiiinvest.jpg');
-  assert.deepEqual([...image.subarray(0,3)], [255,216,255]);
 });
 
 test('one vote per normalized author from the newest opinion across all topics, without suppressing details', () => {

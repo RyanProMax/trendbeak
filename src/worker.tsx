@@ -5,6 +5,7 @@ import {usThemeValuationResponse} from './server/us-theme-valuation-response';
 import{marketResponse}from"./server/market-response";
 import { Hono } from "hono";
 import {LinearRouter} from "hono/router/linear-router";
+import {publicAccounts,publicAvatar,submitAvatar} from "./server/kol-accounts";
 import {publicOpinions,submitOpinions} from "./server/kol-opinion-api";
 import { shell } from "./server/shell";
 import { readSentiment, sentimentQuery } from "./server/sentiment-store";
@@ -14,8 +15,11 @@ import {
   loadHealth,
 } from "./server/market-data";
 
-const app = new Hono<{ Bindings: { SENTIMENT_DB?: D1Database; KOL_INGEST_TOKEN?: string } }>({router:new LinearRouter()});
+const app = new Hono<{ Bindings: { SENTIMENT_DB?: D1Database; KOL_INGEST_TOKEN?: string; KOL_AVATAR_TOKEN?: string } }>({router:new LinearRouter()});
 app.get("/api/opinions", c=>publicOpinions(c.env?.SENTIMENT_DB));
+app.get("/api/opinions/accounts", c=>publicAccounts(c.env?.SENTIMENT_DB));
+app.get("/api/opinions/avatars/:handle/:version", c=>publicAvatar(c.req.param("handle"),c.req.param("version"),c.env?.SENTIMENT_DB));
+app.post("/api/opinions/avatars", c=>submitAvatar(c.req.raw,c.env?.SENTIMENT_DB,c.env?.KOL_AVATAR_TOKEN));
 app.post("/api/opinions/ingest", c=>submitOpinions(c.req.raw,c.env?.SENTIMENT_DB,c.env?.KOL_INGEST_TOKEN));
 
 app.get("/api/sentiment/:market", async (c) => {

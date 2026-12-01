@@ -13,21 +13,16 @@ function OpinionSource({summary,url}: {summary: string; url: string}) {
   </a>;
 }
 
-const avatarHandles = new Set(['aleabitoreddit', 'artofspecuycky', 'cc235169', 'iiiinvest', 'thankucrypto', 'xiaomustock']);
-
-const avatarSrc = (id: string) => id === 'aleabitoreddit'
-  ? '/opinion-avatars/aleabitoreddit-profile.jpg' : `/opinion-avatars/${id}.jpg`;
-
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 
-function OpinionAuthor({id, name, topics}: ReturnType<typeof opinionsByAuthor>[number]) {
+function OpinionAuthor({name, topics, avatar}: ReturnType<typeof opinionsByAuthor>[number] & {avatar?:string}) {
   const rows = topics.flatMap(({scope, subject, stances}) => stances.map(opinion => ({scope, subject, opinion})))
     .sort((a,b) => Date.parse(b.opinion.postedAt) - Date.parse(a.opinion.postedAt));
   return <section className="opinion-person">
     <h4 className="opinion-author">
       <span className="opinion-avatar" aria-hidden="true">
         {[...name.trim()][0]?.toUpperCase()}
-        {avatarHandles.has(id) && <img src={avatarSrc(id)} alt="" width={28} height={28}
+        {avatar && <img key={avatar} src={avatar} alt="" width={28} height={28}
           loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true;}} />}
       </span>
       <span>{name}</span>
@@ -46,7 +41,7 @@ function OpinionAuthor({id, name, topics}: ReturnType<typeof opinionsByAuthor>[n
 }
 
 export default function Opinions(initial: OpinionReport) {
-  const [{groups},setReport]=useState(initial);
+  const [{groups,avatars},setReport]=useState(initial);
   useEffect(()=>{
     let active: AbortController | null=null;
     const update=async()=>{
@@ -82,9 +77,9 @@ export default function Opinions(initial: OpinionReport) {
           {sides.map((side, i) => lanes[i].length > 0 &&
             <section key={side} className="opinion-lane" data-lane={i} aria-label={laneName[i]}>
               <h3 className="opinion-lane-heading" data-side={i}>{laneName[i]}</h3>
-              {lanes[i].map(author => <OpinionAuthor key={author.id} {...author} />)}
+              {lanes[i].map(author => <OpinionAuthor key={author.id} {...author} avatar={avatars?.[author.id]} />)}
             </section>)}
-          {mixed.length > 0 && <div className="opinion-lane" data-lane="mixed">{mixed.map(author => <OpinionAuthor key={author.id} {...author} />)}</div>}
+          {mixed.length > 0 && <div className="opinion-lane" data-lane="mixed">{mixed.map(author => <OpinionAuthor key={author.id} {...author} avatar={avatars?.[author.id]} />)}</div>}
         </div>
       </CollapsiblePanel>}
   </div>;

@@ -27,7 +27,16 @@ try {
   if (!batch || batch.version !== 1 || Object.keys(batch).some(key => !['version', 'dryRun', 'opinions'].includes(key)) ||
       (batch.dryRun !== undefined && typeof batch.dryRun !== 'boolean')) throw new Error('Invalid batch');
   if (mode === '--write' && batch.dryRun === true) throw new Error('Remove dryRun: true before writing');
-  rows = normalizeOpinionRows(batch.opinions, Date.now());
+  const accounts = await fetch('https://trendbeak.com/api/opinions/accounts', {
+    redirect: 'error', signal: AbortSignal.timeout(5000),
+  });
+  if (!accounts.ok) throw new Error('Trendbeak KOL account pool unavailable');
+  const pool = (await accounts.json()).accounts;
+  if (!Array.isArray(pool) || pool.length > 100 || pool.some(account =>
+    !/^[a-z0-9_]{1,15}$/.test(account?.handle ?? '') || typeof account.displayName !== 'string')) {
+    throw new Error('Invalid Trendbeak KOL account pool');
+  }
+  rows = normalizeOpinionRows(batch.opinions, Date.now(), new Map(pool.map(account => [account.handle, account.displayName])));
 } finally {
   await file.close();
 }

@@ -21,7 +21,7 @@ const timestamp = (value) =>
   Number.isFinite(Date.parse(value)) &&
   new Date(value).toISOString().replace('.000Z', 'Z') === value.replace('.000Z', 'Z');
 
-export function prepareOpinions(report) {
+export function prepareOpinions(report, names = authorNames) {
   if (!report || !Array.isArray(report.opinions) || report.opinions.length > 1000 ||
       (report.opinions.length ? !timestamp(report.asOf) : report.asOf !== null)) {
     throw new Error('Invalid opinions snapshot');
@@ -31,7 +31,7 @@ export function prepareOpinions(report) {
     if (!row || !scopes.includes(row.scope) ||
         typeof row.subject !== 'string' || !/^[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z0-9 ]{1,23}$/u.test(row.subject) ||
         !horizons.includes(row.horizon) || !directions.includes(row.direction) ||
-        typeof row.author !== 'string' || !authorNames.has(row.author.toLowerCase()) ||
+        typeof row.author !== 'string' || !names.has(row.author.toLowerCase()) ||
         typeof row.summary !== 'string' || !row.summary.trim() || row.summary.length > 280 ||
         !timestamp(row.postedAt) || Date.parse(row.postedAt) > Date.parse(report.asOf) ||
         typeof row.url !== 'string' ||
@@ -53,7 +53,7 @@ export function prepareOpinions(report) {
     if (!groups.has(key)) groups.set(key, { scope: row.scope, subject: row.subject, counts: [0, 0, 0], opinions: [] });
     const group = groups.get(key);
     group.counts[directions.indexOf(row.direction)]++;
-    group.opinions.push({ ...row, displayName: authorNames.get(row.author.toLowerCase()) });
+    group.opinions.push({ ...row, displayName: names.get(row.author.toLowerCase()) });
   }
   for (const group of groups.values()) {
     group.opinions.sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt));

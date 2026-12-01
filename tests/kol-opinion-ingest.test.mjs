@@ -4,13 +4,16 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {publicOpinions,submitOpinions} from '../src/server/kol-opinion-api.ts';
 
+import {publicAccounts,publicAvatar,submitAvatar} from '../src/server/kol-accounts.ts';
+
 const now=Date.parse('2026-11-30T05:00:00Z');
 const token='a'.repeat(43);
 function dbFixture() {
   const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('../migrations/0004_kol_opinions.sql',import.meta.url),'utf8'));
   sql.exec(readFileSync(new URL('../migrations/0006_opinion_horizons.sql',import.meta.url),'utf8'));
-  return {prepare(query){return {bind(...args){const stmt=sql.prepare(query);
-    return {run(){return {meta:{changes:stmt.run(...args).changes}}},all(){return {results:stmt.all(...args)}}};
+  sql.exec(readFileSync(new URL('../migrations/0007_kol_accounts.sql',import.meta.url),'utf8'));
+  return {prepare(query){const stmt=sql.prepare(query);const all=(...args)=>({results:stmt.all(...args)});return {all,bind(...args){
+    return {run(){return {meta:{changes:stmt.run(...args.map(arg=>arg instanceof ArrayBuffer?new Uint8Array(arg):arg)).changes}}},all(){return all(...args)},first(){return stmt.get(...args)??null}};
   }}},async batch(stmts){return stmts.map(s=>s.run());},count(){return sql.prepare('SELECT count(*) AS n FROM kol_opinion_latest').get().n;}};
 }
 function opinion(hours=1, extra={}) {
@@ -75,4 +78,58 @@ test('migration retains stored opinions and ingestion keeps the same author in d
   const group=data.groups.find(g=>g.subject==='纳指');
   assert.equal(group.opinions.filter(o=>o.author==='cc235169').length,2);
   assert.deepEqual(group.byHorizon.find(x=>x.horizon==='长期'),{horizon:'长期',counts:[0,1,0],consensus:null});
+});
+
+test('account migration preserves avatars and an avatar-only write leaves opinions unchanged',async()=>{
+  const db=dbFixture();
+  const accounts=async()=> (await (await publicAccounts(db)).json()).accounts;
+  const report=async()=> (await (await publicOpinions(db,now)).json()).data;
+  const before=await report();
+  assert.equal((await accounts()).length,8);
+  assert.equal((await accounts()).filter(a=>a.hasAvatar).length,6);
+  const serenity=new URL(before.avatars.aleabitoreddit,'https://trendbeak.com').pathname.split('/').pop();
+  const saved=await publicAvatar('aleabitoreddit',serenity,db);
+  assert.equal(saved.headers.get('content-type'),'image/jpeg');
+  const bytes=await saved.arrayBuffer();
+  assert.equal(bytes.byteLength,1883);
+  assert.deepEqual([...new Uint8Array(bytes).slice(0,3)],[255,216,255]);
+
+  const avatarUrl='https://pbs.twimg.com/profile_images/1453864539720601606/mock_normal.jpg';
+  const req=(handle='qinbafrank',url=avatarUrl,auth=token)=>new Request('https://trendbeak.com/api/opinions/avatars',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},
+    body:JSON.stringify({handle,avatarUrl:url}),
+  });
+  let fetches=0;
+  const fetcher=async(url,init)=>{
+    fetches++;
+    assert.equal(url,avatarUrl);
+    assert.equal(init.redirect,'error');
+    return new Response(bytes,{headers:{'Content-Type':'image/jpeg'}});
+  };
+  assert.equal((await submitAvatar(req('unknown'),db,token,fetcher)).status,404);
+  assert.equal((await submitAvatar(req('qinbafrank','https://example.com/image.jpg'),db,token,fetcher)).status,400);
+  assert.equal((await submitAvatar(req('qinbafrank',avatarUrl,'b'.repeat(43)),db,token,fetcher)).status,401);
+  assert.equal(fetches,0);
+  assert.deepEqual(await (await submitAvatar(req(),db,token,fetcher)).json(),{updated:true});
+  assert.deepEqual(await (await submitAvatar(req(),db,token,fetcher)).json(),{updated:false});
+  assert.equal(fetches,1);
+  assert.equal((await submitAvatar(req('qinbafrank',avatarUrl.replace('mock','new')),db,token,
+    async()=>new Response('<html>bad</html>',{headers:{'Content-Type':'image/jpeg'}}))).status,422);
+  assert.equal((await accounts()).find(a=>a.handle==='qinbafrank').avatarUrl,avatarUrl);
+  const after=await report();
+  assert.equal(after.asOf,before.asOf);
+  assert.deepEqual(after.groups,before.groups);
+  const newVersion=after.avatars.qinbafrank.split('/').pop();
+  assert.deepEqual(await (await publicAvatar('qinbafrank',newVersion,db)).arrayBuffer(),bytes);
+  assert.equal((await publicAvatar('qinbafrank','a'.repeat(64),db)).status,404);
+});
+
+test('live account pool controls nicknames and which authors are accepted',async()=>{
+  const db=dbFixture();
+  await db.prepare("UPDATE kol_account SET display_name=? WHERE handle=?").bind('新昵称','cc235169').run();
+  assert.equal((await submitOpinions(request(),db,token,now)).status,200);
+  const report=(await (await publicOpinions(db,now)).json()).data;
+  assert.equal(report.groups.find(g=>g.subject==='纳指').opinions[0].displayName,'新昵称');
+  await db.prepare("DELETE FROM kol_account WHERE handle=?").bind('cc235169').run();
+  assert.equal((await submitOpinions(request(),db,token,now)).status,400);
 });
